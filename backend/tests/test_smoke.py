@@ -1,12 +1,22 @@
 """Run: python3 test_smoke.py (stdlib; SQLite preview, no Docker required)."""
 
-import csv, os, sys, tempfile, unittest, shutil, sqlite3
+import csv
+import os
+import sys
+import tempfile
+import unittest
+import shutil
+import sqlite3
 from contextlib import closing
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import db, server
+
+# Imported after the sys.path insert above, which is what makes the backend
+# modules importable when this file runs directly from the repo root.
+import db  # noqa: E402
+import server  # noqa: E402
 
 
 class Smoke(unittest.TestCase):
