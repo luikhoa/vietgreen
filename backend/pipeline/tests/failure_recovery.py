@@ -8,7 +8,11 @@ from pipeline import run
 if os.environ.get('VIETGREEN_ISOLATED_TEST') != '1':
     raise SystemExit('Refusing to run without VIETGREEN_ISOLATED_TEST=1')
 
-connect = lambda **kw: psycopg.connect(os.environ['DATABASE_URL'], **kw)
+
+def connect(**kw):
+    return psycopg.connect(os.environ['DATABASE_URL'], **kw)
+
+
 source = run.load_sources()[0]
 client = run.storage_client()
 bucket = os.environ.get('MINIO_BUCKET', 'vietgreen-raw')

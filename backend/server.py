@@ -1,8 +1,12 @@
-import json, os, csv, io, traceback
+import json
+import os
+import csv
+import io
+import traceback
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 from pathlib import Path
-from db import initialize, query, ORDER, PK
+from db import initialize, query, ORDER
 from insights import trend_insights
 
 STATIC = Path(__file__).parent.parent / 'frontend'

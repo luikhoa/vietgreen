@@ -1,4 +1,8 @@
-import csv, os, re, sqlite3, math
+import csv
+import os
+import re
+import sqlite3
+import math
 from contextlib import closing
 from pathlib import Path
 
