@@ -6,6 +6,19 @@
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
+  "prettier": {
+    "printWidth": 100,
+    "singleQuote": true,
+    "tabWidth": 2,
+    "overrides": [
+      {
+        "files": "*.css",
+        "options": {
+          "singleQuote": false
+        }
+      }
+    ]
+  },
   "devDependencies": {
     "prettier": "^3.10.2"
   }

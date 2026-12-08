@@ -13,3 +13,4 @@ backups/
 
 # Node tooling (prettier only; the frontend has no build step)
 node_modules/
+.ruff_cache/
