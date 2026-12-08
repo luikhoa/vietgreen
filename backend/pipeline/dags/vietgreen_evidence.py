@@ -1,4 +1,5 @@
 """Scheduled acquisition: capture, process, validate, then publish evidence."""
+
 from datetime import datetime, timedelta, timezone
 from airflow import DAG
 from airflow.operators.bash import BashOperator
@@ -14,4 +15,7 @@ with DAG(
     doc_md="""Fetch registered evidence. A failure leaves the published snapshot unchanged;
     inspect task logs and pipeline.ingestion_runs before retrying.""",
 ) as dag:
-    BashOperator(task_id="acquire_validate_publish", bash_command="/home/airflow/vietgreen-venv/bin/python -m pipeline.run")
+    BashOperator(
+        task_id="acquire_validate_publish",
+        bash_command="/home/airflow/vietgreen-venv/bin/python -m pipeline.run",
+    )
