@@ -2,8 +2,8 @@
 __pycache__/
 *.py[cod]
 *.db
-pipeline/dbt/target/
-pipeline/dbt/logs/
+backend/pipeline/dbt/target/
+backend/pipeline/dbt/logs/
 backups/
 .venv/
 .agents/

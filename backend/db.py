@@ -1,7 +1,7 @@
 import csv, os, re, sqlite3, math
 from contextlib import closing
 from pathlib import Path
-DATA = Path(os.getenv('DATA_DIR', str(Path(__file__).resolve().parents[1] / 'data')))
+DATA = Path(os.getenv('DATA_DIR', str(Path(__file__).resolve().parent / 'data')))
 PK = {'dim_company':'company_id','dim_industry':'industry_id','dim_product':'product_id','dim_brand':'brand_id','dim_product_category':'product_category_id','dim_metric':'metric_id','dim_unit':'unit_id','dim_report':'report_id','dim_source':'source_id','dim_certification':'certification_id','dim_award':'award_id','fact_environment_metric':'observation_id','fact_product_verification':'product_verification_id','fact_product_sustainability_claim':'claim_id','bridge_product_source':'product_source_id','bridge_product_certification':'product_certification_id','bridge_product_award':'product_award_id'}
 ORDER = ['dim_industry','dim_company','dim_brand','dim_product_category','dim_product','dim_unit','dim_metric','dim_report','dim_source','dim_certification','dim_award','fact_environment_metric','fact_product_verification','fact_product_sustainability_claim','bridge_product_source','bridge_product_certification','bridge_product_award']
 REF = {v:k for k,v in PK.items() if k.startswith('dim_')}

@@ -8,7 +8,7 @@ The design keeps the original forest-green workspace and builds a research instr
 - [B — Connected nodes](brand-concepts/concept-b.svg): a V-shaped network with three endpoints. It signals connectivity well but is closer to a conventional network icon and the thin line is less robust at 24 px.
 - [C — Data strata](brand-concepts/concept-c.svg): a V intersected by horizontal data lines. It suggests analytical layers but becomes visually busy at favicon scale.
 
-The selected mark is provided as a compact icon, standalone symbol, light symbol, and horizontal light/dark wordmarks in `app/static/brand/`. The light and dark wordmarks use a system font in the SVG; rendered wordmark typography can vary slightly with the operating system. The sidebar icons use Lucide geometry under the ISC license, vendored locally to avoid a runtime network dependency.
+The selected mark is provided as a compact icon, standalone symbol, light symbol, and horizontal light/dark wordmarks in `frontend/brand/`. The light and dark wordmarks use a system font in the SVG; rendered wordmark typography can vary slightly with the operating system. The sidebar icons use Lucide geometry under the ISC license, vendored locally to avoid a runtime network dependency.
 
 ## Data and interaction
 
