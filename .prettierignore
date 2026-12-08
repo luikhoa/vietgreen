@@ -1,0 +1,16 @@
+.venv
+node_modules
+
+# Data and binary assets
+backend/data
+frontend/images
+frontend/brand
+docs/fonts
+docs/brand-concepts
+docs/ui-review
+
+# YAML is hand-maintained and already consistent: compose.yaml and dbt configs
+# follow the double-quote convention of their own ecosystems, which prettier's
+# singleQuote preference would churn for no readability gain.
+*.yaml
+*.yml

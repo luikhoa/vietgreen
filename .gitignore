@@ -2,11 +2,14 @@
 __pycache__/
 *.py[cod]
 *.db
-pipeline/dbt/target/
-pipeline/dbt/logs/
+backend/pipeline/dbt/target/
+backend/pipeline/dbt/logs/
 backups/
 .venv/
 .agents/
 .archify/
 .hallmark/
 .DS_Store
+
+# Node tooling (prettier only; the frontend has no build step)
+node_modules/

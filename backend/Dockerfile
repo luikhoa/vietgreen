@@ -1,0 +1,9 @@
+FROM python:3.12-slim
+WORKDIR /app
+COPY backend/requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY backend/server.py backend/db.py backend/insights.py ./
+COPY frontend/ ./frontend
+ENV DATA_DIR=/data PYTHONUNBUFFERED=1
+EXPOSE 8000
+CMD ["python", "server.py"]
