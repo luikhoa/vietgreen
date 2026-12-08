@@ -4,7 +4,7 @@ from urllib.parse import urlparse,parse_qs
 from pathlib import Path
 from db import initialize, query, ORDER, PK
 from insights import trend_insights
-STATIC=Path(__file__).parent/'static'
+STATIC=Path(__file__).parent.parent/'frontend'
 
 def pipeline_documents():
     """Return published evidence only; the optional pipeline may not be installed."""

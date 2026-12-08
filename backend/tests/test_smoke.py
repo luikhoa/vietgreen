@@ -2,8 +2,8 @@
 import csv, os, sys, tempfile, unittest, shutil, sqlite3
 from contextlib import closing
 from pathlib import Path
-ROOT=Path(__file__).resolve().parent
-sys.path.insert(0,str(ROOT/'app'))
+ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT))
 import db, server
 class Smoke(unittest.TestCase):
     @classmethod
@@ -41,7 +41,7 @@ class Smoke(unittest.TestCase):
     def test_series_and_image_paths(self):
         ms=server.query('SELECT DISTINCT f.metric_id FROM fact_environment_metric f WHERE f.company_id=? LIMIT 1',('COM005',))
         self.assertTrue(server.series({'company_id':['COM005'],'metric_id':[ms[0]['metric_id']]}))
-        self.assertTrue(Path(ROOT/'app/static/images/logos/COM001.png').exists())
+        self.assertTrue(Path(ROOT.parent/'frontend/images/logos/COM001.png').exists())
         self.assertTrue(Path(ROOT/'data/dim_company.csv').read_text().splitlines()[0].endswith('logo_path'))
         self.assertTrue(Path(ROOT/'data/dim_product.csv').read_text().splitlines()[0].endswith('image_path'))
     def test_bad_reference_prevents_partial_import(self):
