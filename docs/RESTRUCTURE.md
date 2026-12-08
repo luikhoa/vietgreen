@@ -51,4 +51,17 @@ A `.venv/` (gitignored, already listed in `.gitignore`) was created for local ru
 
 ## Known pre-existing, unrelated to this restructure
 
-`HUONG_DAN_VAN_HANH.txt` and `docs/bao-cao-danh-gia-vietgreen.{pdf,tex}` show as deleted in `git status` but were already missing from disk before this restructure started — not touched by any command here. Still unresolved; restore with `git checkout -- <path>` if that deletion wasn't intentional.
+`HUONG_DAN_VAN_HANH.txt` and `docs/bao-cao-danh-gia-vietgreen.{pdf,tex}` were missing from the working tree before this restructure started — not deleted by any command here. All three have been restored from git and are tracked and unmodified; the operating guide now lives at `docs/HUONG_DAN_VAN_HANH.txt`. Whether those files should stay in the repo at all is still an open decision, deliberately left alone.
+
+## Root-level files: what can and cannot be consolidated
+
+Most root files are pinned there by the tools that read them, so the root listing stays longer than it looks like it should:
+
+- `.dockerignore` — Docker only reads it from the build-context root
+- `compose.yaml`, `.env.example`, `README.md` — run-from-root and GitHub conventions
+- `.git-blame-ignore-revs` — GitHub auto-detects this filename _at the root_ for its blame view; relocating it keeps `git` working but loses the web UI behaviour
+- `ruff.toml` — Python is not confined to `backend/` (`frontend/tests/browser_smoke.py`), so the config has to sit above both
+- `package.json` / `package-lock.json` — npm resolves from its own directory, and prettier also covers markdown at the root and in `docs/`
+- `.prettierignore` — prettier supports config in `package.json` but has no equivalent for ignore patterns
+
+Consolidated where it was actually possible: the prettier config moved from `.prettierrc` into the `"prettier"` key of `package.json`, and the operating guide moved into `docs/`.
