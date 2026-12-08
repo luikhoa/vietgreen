@@ -1,4 +1,5 @@
 """Bounded source acquisition and page-aware, non-inferential extraction."""
+
 import csv
 import io
 import json
@@ -26,11 +27,16 @@ def fetch_source(url, opener=urlopen):
             raise ValueError("Source exceeds maximum allowed size")
         if not body:
             raise ValueError("Source is empty")
-        return body, response.headers.get("Content-Type", "application/octet-stream").split(";")[0], response.geturl()
+        return (
+            body,
+            response.headers.get("Content-Type", "application/octet-stream").split(";")[0],
+            response.geturl(),
+        )
 
 
 class TextExtractor(HTMLParser):
     """Collect visible HTML text without executing scripts."""
+
     def __init__(self):
         super().__init__()
         self.parts = []
@@ -58,9 +64,16 @@ def extract_document(body, source_format):
         if not body.startswith(b"%PDF-"):
             raise ValueError("Configured PDF does not contain a PDF signature")
         import pdfplumber
+
         with pdfplumber.open(io.BytesIO(body)) as pdf:
             for index, page in enumerate(pdf.pages, start=1):
-                pages.append({"page_number": index, "text": page.extract_text() or "", "tables": page.extract_tables() or []})
+                pages.append(
+                    {
+                        "page_number": index,
+                        "text": page.extract_text() or "",
+                        "tables": page.extract_tables() or [],
+                    }
+                )
         if not pages:
             raise ValueError("PDF has no pages")
         status = "text_extracted" if any(p["text"].strip() for p in pages) else "needs_ocr"

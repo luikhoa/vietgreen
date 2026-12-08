@@ -1,4 +1,5 @@
 """Offline contract tests for source formats and configuration."""
+
 import io
 import json
 import tempfile
@@ -13,6 +14,7 @@ class FakeResponse(io.BytesIO):
     def __init__(self, body, headers=None):
         super().__init__(body)
         self.headers = headers or {}
+
     def geturl(self):
         return 'https://example.org/source'
 
@@ -39,19 +41,37 @@ class ProcessingTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             fetch_source('file:///etc/passwd')
         with self.assertRaises(ValueError):
-            fetch_source('https://example.org', lambda req, timeout: FakeResponse(b'x', {'Content-Length': str(MAX_BYTES + 1)}))
-        body, content_type, url = fetch_source('https://example.org', lambda req, timeout: FakeResponse(b'ok', {'Content-Type': 'text/plain; charset=utf-8'}))
-        self.assertEqual((body, content_type, url), (b'ok', 'text/plain', 'https://example.org/source'))
+            fetch_source(
+                'https://example.org',
+                lambda req, timeout: FakeResponse(b'x', {'Content-Length': str(MAX_BYTES + 1)}),
+            )
+        body, content_type, url = fetch_source(
+            'https://example.org',
+            lambda req, timeout: FakeResponse(b'ok', {'Content-Type': 'text/plain; charset=utf-8'}),
+        )
+        self.assertEqual(
+            (body, content_type, url), (b'ok', 'text/plain', 'https://example.org/source')
+        )
 
     def test_registry_rejects_duplicate_and_unsafe_ids(self):
-        source = {'source_id':'bad/../id','company_id':'COM005','title':'t','url':'https://example.org','format':'pdf','source_type':'report'}
+        source = {
+            'source_id': 'bad/../id',
+            'company_id': 'COM005',
+            'title': 't',
+            'url': 'https://example.org',
+            'format': 'pdf',
+            'source_type': 'report',
+        }
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'sources.json'
             path.write_text(json.dumps([source]))
-            with self.assertRaises(ValueError): load_sources(path)
-            source['source_id']='SRC001'
+            with self.assertRaises(ValueError):
+                load_sources(path)
+            source['source_id'] = 'SRC001'
             path.write_text(json.dumps([source, source]))
-            with self.assertRaises(ValueError): load_sources(path)
+            with self.assertRaises(ValueError):
+                load_sources(path)
+
 
 if __name__ == '__main__':
     unittest.main()
