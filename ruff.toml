@@ -1,0 +1,14 @@
+# Formatting and linting for the Python backend and pipeline.
+# Run: .venv/bin/ruff format .   and   .venv/bin/ruff check .
+line-length = 100
+target-version = "py311"  # lowest runtime in use (Airflow image); web image is 3.12
+
+exclude = [".venv", "backend/data", "docs"]
+
+[lint]
+# Ruff's default selection: pyflakes (F) plus the pycodestyle errors that
+# catch real problems. Deliberately conservative so it stays signal, not noise.
+select = ["E4", "E7", "E9", "F"]
+
+[format]
+quote-style = "preserve"  # the codebase mixes '/" intentionally; don't churn it
