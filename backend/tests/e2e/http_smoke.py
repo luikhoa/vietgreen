@@ -50,6 +50,25 @@ class HttpTests(unittest.TestCase):
                 get(path)
             self.assertEqual(error.exception.code, code)
 
+    def test_static_assets_served(self):
+        """The UI must actually be served, not just the JSON API.
+
+        server.py resolves STATIC relative to its own file, so a container layout
+        that does not keep frontend/ a sibling of the backend directory 404s every
+        static request while /api/* keeps answering 200 -- a failure mode no other
+        test here would notice.
+        """
+        for path, needle in [
+            ('/', b'<'),
+            ('/app.js', b'function'),
+            ('/style.css', b'{'),
+            ('/images/logos/COM001.png', b'PNG'),
+        ]:
+            with self.subTest(path=path):
+                status, body = get(path)
+                self.assertEqual(status, 200)
+                self.assertIn(needle, body)
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

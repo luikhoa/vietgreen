@@ -9,7 +9,7 @@ from pathlib import Path
 from db import initialize, query, ORDER
 from insights import trend_insights
 
-STATIC = Path(__file__).parent.parent / 'frontend'
+STATIC = Path(__file__).resolve().parent.parent / 'frontend'
 
 
 def pipeline_documents():
