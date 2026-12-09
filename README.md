@@ -54,13 +54,25 @@ node frontend/tests/test_overview.js                      # run from repo root
 cd backend && ../.venv/bin/python -m unittest pipeline.tests.test_processing   # 5 tests
 ```
 
-Require a running stack:
+Require a running stack (`docker compose up -d`):
 
 ```
 BASE_URL=http://localhost:8000 .venv/bin/python backend/tests/e2e/http_smoke.py
 .venv/bin/python frontend/tests/browser_smoke.py          # Playwright, see frontend/tests/Dockerfile
+```
+
+Require the pipeline profile as well (`docker compose --profile pipeline up -d`), after a
+pipeline run has published evidence:
+
+```
+VIETGREEN_PIPELINE=1 BASE_URL=http://localhost:8000 \
+  .venv/bin/python backend/tests/e2e/http_smoke.py       # adds the published-evidence check
 VIETGREEN_ISOLATED_TEST=1 ...  backend/pipeline/tests/failure_recovery.py   # destructive; isolated stack only
 ```
+
+Without `VIETGREEN_PIPELINE=1`, `http_smoke.py` skips its published-evidence check rather than
+failing: `pipeline_document_evidence` is created by the optional pipeline, so on a core stack
+`/api/catalog` correctly returns an empty `pipeline_documents` list.
 
 Pipeline tests import `pipeline.*` absolutely, so they need `backend/` as the working
 directory (or on `PYTHONPATH`) — the same arrangement the Airflow image uses.
