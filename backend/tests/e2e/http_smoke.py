@@ -10,6 +10,14 @@ from urllib.request import urlopen
 
 BASE = os.getenv('BASE_URL', 'http://localhost:8000')
 
+# The pipeline profile is optional. pipeline_document_evidence is created by
+# backend/pipeline/run.py, so a core `docker compose up` (web + db only) correctly
+# serves an empty pipeline_documents list -- server.pipeline_documents() checks for
+# the table and degrades to []. An empty list is indistinguishable over HTTP from
+# "the pipeline ran but published nothing", so the caller declares which stack is
+# under test rather than the test guessing.
+PIPELINE_EXPECTED = os.getenv('VIETGREEN_PIPELINE') == '1'
+
 
 def get(path):
     with urlopen(BASE + path, timeout=10) as response:
@@ -24,7 +32,14 @@ class HttpTests(unittest.TestCase):
         _, raw = get('/api/catalog')
         catalog = json.loads(raw)
         self.assertEqual(catalog['summary']['observations'], 2046)
-        self.assertTrue(any(d['source_id'] == 'SRC001' for d in catalog['pipeline_documents']))
+
+    @unittest.skipUnless(
+        PIPELINE_EXPECTED, 'core stack only; set VIETGREEN_PIPELINE=1 after a pipeline run'
+    )
+    def test_pipeline_evidence_published(self):
+        _, raw = get('/api/catalog')
+        documents = json.loads(raw)['pipeline_documents']
+        self.assertTrue(any(d['source_id'] == 'SRC001' for d in documents))
 
     def test_pagination_and_year_filter(self):
         rows = []
