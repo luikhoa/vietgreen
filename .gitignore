@@ -14,3 +14,7 @@ backups/
 # Node tooling (prettier only; the frontend has no build step)
 node_modules/
 .ruff_cache/
+
+# Local-only working docs (not shared)
+CLAUDE.md
+NOTES.md
