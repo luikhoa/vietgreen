@@ -90,14 +90,10 @@ services:
     volumes:
       - airflow_data:/opt/airflow
     restart: unless-stopped
-# Preserve the existing data volumes across the project rename.
+# Compose creates and names these per project (vietgreen_pgdata, ...). Keep them
+# managed, not external: an empty pgdata self-seeds, because db.initialize()
+# imports backend/data/*.csv whenever the schema comes up empty.
 volumes:
   pgdata:
-    external: true
-    name: vietgreen-demo_pgdata
   minio_data:
-    external: true
-    name: vietgreen-demo_minio_data
   airflow_data:
-    external: true
-    name: vietgreen-demo_airflow_data
