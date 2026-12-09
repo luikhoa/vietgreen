@@ -13,14 +13,10 @@ Mở file .env và đổi POSTGRES_PASSWORD, MINIO_ROOT_PASSWORD thành mật kh
 
 2. KHỞI ĐỘNG HỆ THỐNG
 
-Lần đầu cài đặt trên máy mới, tạo các volume dữ liệu:
-
-docker volume create vietgreen-demo_pgdata
-docker volume create vietgreen-demo_minio_data
-docker volume create vietgreen-demo_airflow_data
-
-Các volume giữ tên cũ để tiếp tục sử dụng dữ liệu trước khi đổi tên
-project sang vietgreen. Lệnh tạo volume không xóa dữ liệu đã có.
+Docker Compose tự tạo các volume dữ liệu (vietgreen_pgdata,
+vietgreen_minio_data, vietgreen_airflow_data) trong lần chạy đầu tiên,
+không cần tạo thủ công. Nếu pgdata còn trống, hệ thống tự nạp dữ liệu
+từ backend/data/*.csv.
 
 Chỉ chạy website và PostgreSQL:
 
