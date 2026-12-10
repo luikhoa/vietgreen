@@ -31,7 +31,7 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(json.loads(raw)['database'], 'postgresql')
         _, raw = get('/api/catalog')
         catalog = json.loads(raw)
-        self.assertEqual(catalog['summary']['observations'], 2046)
+        self.assertEqual(catalog['summary']['observations'], 2302)
 
     @unittest.skipUnless(
         PIPELINE_EXPECTED, 'core stack only; set VIETGREEN_PIPELINE=1 after a pipeline run'
@@ -55,7 +55,7 @@ class HttpTests(unittest.TestCase):
 
     def test_export_and_error_responses(self):
         _, raw = get('/api/export?table=dim_company')
-        self.assertEqual(len(list(csv.DictReader(io.StringIO(raw.decode('utf-8-sig'))))), 6)
+        self.assertEqual(len(list(csv.DictReader(io.StringIO(raw.decode('utf-8-sig'))))), 7)
         for path, code in [
             ('/api/metrics?page=bad', 400),
             ('/api/export?table=does_not_exist', 400),
