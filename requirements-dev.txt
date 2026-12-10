@@ -1,0 +1,5 @@
+# Tooling only -- not needed to run the app, only to check it.
+# Pinned on purpose: `ruff format --check` is a hard gate in CI, and ruff's
+# formatter output changes between releases. Unpinned, a new ruff would fail
+# the build on code nobody touched. Bump this deliberately, then reformat.
+ruff==0.17.6

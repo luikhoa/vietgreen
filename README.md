@@ -1,5 +1,7 @@
 # VietGreen
 
+[![CI](https://github.com/luikhoa/vietgreen/actions/workflows/ci.yml/badge.svg)](https://github.com/luikhoa/vietgreen/actions/workflows/ci.yml)
+
 A research instrument for sustainability reporting: a dashboard over environmental metrics, product certifications, and awards for a set of companies, backed by an evidence pipeline that ingests and validates source documents.
 
 ## Structure
