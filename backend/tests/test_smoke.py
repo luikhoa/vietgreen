@@ -46,11 +46,11 @@ class Smoke(unittest.TestCase):
     def test_counts_and_idempotent_import(self):
         self.assertEqual(db.import_data(), self.rows)
         catalog = server.catalog()
-        self.assertEqual(len(catalog['dim_company']), 6)
+        self.assertEqual(len(catalog['dim_company']), 7)
         self.assertEqual(len(catalog['dim_product']), 30)
-        self.assertEqual(catalog['summary']['observations'], 2046)
-        self.assertEqual(sum(row['observations'] for row in catalog['company_categories']), 2046)
-        self.assertEqual(sum(row['missing_values'] for row in catalog['company_categories']), 150)
+        self.assertEqual(catalog['summary']['observations'], 2302)
+        self.assertEqual(sum(row['observations'] for row in catalog['company_categories']), 2302)
+        self.assertEqual(sum(row['missing_values'] for row in catalog['company_categories']), 151)
 
     def test_metric_filters_and_pagination(self):
         a = server.metrics({'company_id': ['COM005'], 'limit': ['25']})
