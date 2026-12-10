@@ -241,10 +241,10 @@ This is the gate that makes the whole approach safe. Do it before Phase 4.
 
 ### Phase 6 — docs and PR
 
-- [ ] Update the scale line in `CLAUDE.md` (6 companies, 2,046 obs, 390 metrics ->
+- [x] Update the scale line in `CLAUDE.md` (6 companies, 2,046 obs, 390 metrics ->
       7 companies, 2,302 obs, 422 metrics)
-- [ ] Log the ingest in `NOTES.md`; note that the seed now has a builder
-- [ ] Branch `data/ingest-2019-batch`, PR, **user merges** (do not self-merge)
+- [x] Log the ingest in `NOTES.md`; note that the seed now has a builder
+- [x] Branch `data/ingest-2019-batch`, PR, **user merges** (do not self-merge)
 
 ## Closed loose end: the COM007 logo
 
@@ -293,3 +293,15 @@ Append one line per session. Keep it short.
   `docker compose down -v` + rebuild + `--wait`, and `http_smoke.py` on fresh Postgres — all
   green. Live API confirms 7 companies / 2,302 observations / 422 metrics, years 2017–2040.
   **Phase 6 not started: nothing committed, no branch, no PR.**
+- 2026-12-10 — **Phase 6 done. PR #8 open, CI green, awaiting the user's merge.** Three commits
+  on `data/ingest-2019-batch`: tooling + source, the regenerated seed + scale assertions, then
+  the CI gate (ordered so each commit is self-consistent — the gate cannot precede the data it
+  checks). Decided with the user: the seed data **is** pushed (it is what `db.load_files()`
+  seeds from, and CI's stack job boots from a clean clone, so a script-only repo could not boot
+  or test), and the flat source is pushed too (~1.1 MB) so `build_seed.py` is runnable by anyone
+  and the empty-diff gate can run in CI. Source report PDFs and the archive zips stay out.
+  Both CI jobs green including the new "Seed is reproducible from source" step.
+
+  Minor history untidiness: a prettier whitespace fix to `tools/source/README.md` landed on the
+  CI commit rather than the commit that introduced the file. Harmless — CI tests branch head and
+  the PR merges as a unit.
