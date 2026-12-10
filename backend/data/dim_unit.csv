@@ -1,6 +1,8 @@
 ﻿unit_id,unit_code,unit_name
+UNIT045,%,%
 UNIT001,GJ,GJ
 UNIT002,GJ/hL_beer,GJ/hL_beer
+UNIT046,GJ/self_transporting_tonne_product,GJ/self_transporting_tonne_product
 UNIT003,GJ/tonne_milk_product,GJ/tonne_milk_product
 UNIT039,GJ/tonne_product,GJ/tonne_product
 UNIT004,GJ/tonne_sugar_product,GJ/tonne_sugar_product
@@ -10,11 +12,16 @@ UNIT007,hL_beer,hL_beer
 UNIT008,hL_water/hL_beer,hL_water/hL_beer
 UNIT009,kW_reported,kW_reported
 UNIT010,kWh,kWh
+UNIT047,kWh/liter_milk,kWh/liter_milk
 UNIT040,kWh/tonne_product,kWh/tonne_product
+UNIT048,kWh/tonne_sugarcane,kWh/tonne_sugarcane
 UNIT041,kWh_reported,kWh_reported
+UNIT049,kWp,kWp
 UNIT011,kg,kg
+UNIT050,kg/self_transporting_tonne_product,kg/self_transporting_tonne_product
 UNIT012,kg/tonne_product,kg/tonne_product
 UNIT013,kgCFC11e,kgCFC11e
+UNIT051,kgCO2e/liter_milk,kgCO2e/liter_milk
 UNIT014,liter,liter
 UNIT015,m3,m3
 UNIT016,m3/day,m3/day
@@ -42,4 +49,5 @@ UNIT043,tonne_steam/tonne_product,tonne_steam/tonne_product
 UNIT044,tonne_steam_reported,tonne_steam_reported
 UNIT036,trip,trip
 UNIT037,unit,unit
+UNIT052,units,units
 UNIT038,unknown,unknown
