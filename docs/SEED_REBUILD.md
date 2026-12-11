@@ -305,3 +305,47 @@ Append one line per session. Keep it short.
   Minor history untidiness: a prettier whitespace fix to `tools/source/README.md` landed on the
   CI commit rather than the commit that introduced the file. Harmless — CI tests branch head and
   the PR merges as a unit.
+
+- 2026-12-11 — **2020 tranche landed (+165 observations, 2,302 → 2,467).** Four companies:
+  HABECO 19, SABECO 13, TH True Milk 47, Vinamilk 86. Extraction staged outside the repo in
+  `AI In Green Production/data/staging_2020/` (one build script per company, each with its
+  own provenance docstring); `environment_source_records_2020.csv` is committed to
+  `backend/tools/source/` alongside the merged flat table, so a fresh clone can still
+  reproduce `backend/data` with `build_seed.py`.
+
+  What this tranche actually closed: `dim_report` held **no 2020 report at all** while the
+  fact table carried 123 observations dated 2020 — every one of them restated from a later
+  report's historical table rather than read from a 2020 primary document. There are now
+  4 registered 2020 reports (RPT040-043) and 165 observations sourced directly from them.
+  2020 observations: 123 → 284.
+
+  **A 2019 error was found and corrected on the way.** SR2019 p80 and SR2020 p38 print the
+  member-company columns in the same order, `Thực phẩm sữa TH` then `Sữa TH`, and the 2019
+  batch filed them swapped — 48,378,060 kWh (plus the matching intensity and diesel rows) went
+  to `Sua_TH_JSC` when it belongs to `Thuc_Pham_Sua_TH_JSC`. Verified by a 170dpi render, by
+  column geometry (94.1pt pitch, headers and values in lockstep), and by SR2020's KPI box
+  whose stated totals only reconcile under the correct order. `entity` is part of the merge
+  key, so this had to be fixed _before_ merging or TH would carry two crossed series from 2020
+  onward. `staging_2020/fix_th_2019_entity_swap.py` relabels exactly 6 rows — `entity` and
+  `boundary` only, no value, id, unit, page or note touched — and asserts the post-swap values
+  match what the page prints.
+
+  Seed after rebuild: 7 companies, 2,467 observations, 441 metrics (+19, all from the HABECO
+  and SABECO vocabulary already documented in `staging_2020/PROGRESS.md`; the TH and Vinamilk
+  scripts introduced none), 43 reports (+4), 52 units (unchanged). Fact diff: 165 added,
+  0 removed, 8 modified — the 6 relabels plus 2 HABECO `source_count` 1→2 restatements — and
+  **no value changed on any existing row**. `dim_metric` gained 19 rows and modified 16, all
+  of them `name_variant_count` increments (8 of which flip `needs_review` to true, the drift
+  guard working as designed); no curated `metric_name_vi` and no `default_unit_id` changed.
+
+  10 new `conflicting_publications` flags, every one deliberate and explained in the row's
+  `note`: TH's SR contradicts itself on THM carbon intensity (1,68 vs 0,168 kg CO2/L), on the
+  scope label for THMF's 1,26, on THM water discharge (448,778 vs 451,397 m³) and on THM diesel
+  (66,348 kg vs 66,348.13 L); DLM's water components do not sum to its own total; and
+  Vinamilk's `total_water_consumption` disagrees with both its components and its own per-ton
+  average for two of four segments. None is silently resolved.
+
+  Gates: `db.load_files()`, ruff format + check, five suites, prettier, the frontend test, and
+  both reproducibility checks — all green. Scale assertions updated to 2,467 in
+  `test_smoke.py`, `e2e/http_smoke.py` and `browser_smoke.py`; the 151 missing-value count is
+  unchanged.
