@@ -25,6 +25,7 @@ PK = {
     'bridge_product_source': 'product_source_id',
     'bridge_product_certification': 'product_certification_id',
     'bridge_product_award': 'product_award_id',
+    'bridge_claim_source': 'claim_source_id',
 }
 ORDER = [
     'dim_industry',
@@ -44,8 +45,12 @@ ORDER = [
     'bridge_product_source',
     'bridge_product_certification',
     'bridge_product_award',
+    'bridge_claim_source',
 ]
-REF = {v: k for k, v in PK.items() if k.startswith('dim_')}
+# Surrogate ids are unique across the warehouse, so a column named like some table's
+# primary key is a reference to it. Facts count, not just dimensions:
+# bridge_claim_source.claim_id points at a fact_product_sustainability_claim row.
+REF = {v: k for k, v in PK.items()}
 
 
 # default_unit_id is a declared reference too, added after both dimensions load.
