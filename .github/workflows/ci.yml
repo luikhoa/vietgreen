@@ -43,14 +43,18 @@ jobs:
           python backend/tests/test_smoke.py
           python backend/tests/test_insights.py
           python backend/tests/test_build_seed.py
+          python backend/tests/test_claim_source_bridge.py
 
-      # backend/data is generated from backend/tools/source by build_seed.py. Regenerating it
-      # must be a no-op: if this diff is not empty, the committed seed and the flat source have
-      # drifted apart -- either someone hand-edited backend/data, or the script changed without
-      # the seed being rebuilt. Fix by re-running build_seed.py, not by editing the CSVs.
-      - name: Seed is reproducible from source
+      # Two parts of backend/data are generated: build_seed.py projects the flat source onto
+      # the environment tables, and build_claim_source_bridge.py derives bridge_claim_source
+      # from the committed product tables. Regenerating must be a no-op: if this diff is not
+      # empty, the committed data and its inputs have drifted apart -- either someone
+      # hand-edited backend/data, or a builder changed without the data being rebuilt. Fix by
+      # re-running the builders, not by editing the CSVs.
+      - name: Generated data is reproducible from its sources
         run: |
           python backend/tools/build_seed.py
+          python backend/tools/build_claim_source_bridge.py
           git diff --exit-code -- backend/data/
 
       # Pipeline modules import each other absolutely (`from pipeline.processing
