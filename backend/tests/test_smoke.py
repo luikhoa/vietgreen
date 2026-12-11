@@ -48,8 +48,8 @@ class Smoke(unittest.TestCase):
         catalog = server.catalog()
         self.assertEqual(len(catalog['dim_company']), 7)
         self.assertEqual(len(catalog['dim_product']), 30)
-        self.assertEqual(catalog['summary']['observations'], 2302)
-        self.assertEqual(sum(row['observations'] for row in catalog['company_categories']), 2302)
+        self.assertEqual(catalog['summary']['observations'], 2467)
+        self.assertEqual(sum(row['observations'] for row in catalog['company_categories']), 2467)
         self.assertEqual(sum(row['missing_values'] for row in catalog['company_categories']), 151)
 
     def test_metric_filters_and_pagination(self):

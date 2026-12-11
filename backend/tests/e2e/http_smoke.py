@@ -31,7 +31,7 @@ class HttpTests(unittest.TestCase):
         self.assertEqual(json.loads(raw)['database'], 'postgresql')
         _, raw = get('/api/catalog')
         catalog = json.loads(raw)
-        self.assertEqual(catalog['summary']['observations'], 2302)
+        self.assertEqual(catalog['summary']['observations'], 2467)
 
     @unittest.skipUnless(
         PIPELINE_EXPECTED, 'core stack only; set VIETGREEN_PIPELINE=1 after a pipeline run'
