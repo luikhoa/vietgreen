@@ -51,6 +51,24 @@ with sync_playwright() as playwright:
     page.get_by_text(
         'Product-level environmental indicators are not available', exact=False
     ).wait_for()
+    # PCLM0012's status names a sustainability report, which is this product's SECONDARY
+    # source. Showing it proves the card follows the claim-specific link in
+    # bridge_claim_source rather than falling back to the product's PRIMARY source.
+    page.goto('http://web:8000/#product/COM005-P008', wait_until='networkidle')
+    page.get_by_text(
+        'Backed by Vinamilk Sustainable Development Report 2023', exact=False
+    ).wait_for()
+    page.goto('http://web:8000/#claims', wait_until='networkidle')
+    page.get_by_text('Each claim is linked to the source that backs it', exact=False).wait_for()
+    # Every claim resolves to exactly one source, and every one of those is the subject
+    # company's own publication -- the dataset holds no independently verified green claim.
+    assert len(data['bridge_claim_source']) == len(data['fact_product_sustainability_claim'])
+    assert {r['support_level'] for r in data['bridge_claim_source']} == {'SELF_DECLARED'}
+    # The same fact, asked as a question through the UI rather than read off the API.
+    page.select_option('#supportfilter', 'THIRD_PARTY')
+    assert page.locator('#count').inner_text() == '0 claims'
+    page.select_option('#supportfilter', 'SELF_DECLARED')
+    assert page.locator('#count').inner_text() == '20 claims'
     page.set_viewport_size({'width': 390, 'height': 844})
     page.goto('http://web:8000/#companies', wait_until='networkidle')
     page.locator('#menu').click()
@@ -58,5 +76,6 @@ with sync_playwright() as playwright:
     assert not errors, errors
     browser.close()
 print(
-    'PASS: desktop/mobile navigation, API evidence, company/product pages, chart exclusions, evidence dialog'
+    'PASS: desktop/mobile navigation, API evidence, company/product pages, claim-to-source'
+    ' evidence, chart exclusions, evidence dialog'
 )

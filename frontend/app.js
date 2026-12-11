@@ -42,10 +42,22 @@ const displayEvidenceLevel = (v) =>
     NO_PRODUCT_GREEN_EVIDENCE: 'No product-level environmental evidence',
     TECHNICAL_PRODUCT_ONLY: 'Technical product information only',
   })[v] || displayCode(v || 'Unclassified');
+const displaySupportLevel = (v) =>
+  ({
+    SELF_DECLARED: "Company's own publication",
+    THIRD_PARTY: 'Independent publication',
+  })[v] || displayCode(v || 'Unclassified');
 const sources = (id) =>
   D.bridge_product_source
     .filter((x) => x.product_id === id)
     .map((x) => ({ ...by('dim_source', 'source_id', x.source_id), source_role: x.source_role }));
+const claimSources = (id) =>
+  D.bridge_claim_source
+    .filter((x) => x.claim_id === id)
+    .map((x) => ({
+      ...by('dim_source', 'source_id', x.source_id),
+      support_level: x.support_level,
+    }));
 const safeURL = (v) => {
   try {
     let u = new URL(v);
@@ -571,11 +583,29 @@ function sourceCard(s) {
   return `<div class="source-item"><h3>${str(s.source_title)}</h3><p>${str(s.source_type)} ${s.source_role ? '· ' + str(s.source_role) : ''}</p>${sourceLink(s)}</div>`;
 }
 function claimCard(c) {
-  let related = sources(c.product_id);
-  return `<div class="claim"><h3>${esc(c.claim_text)}</h3><p>Scope: ${str(c.claim_scope)}</p>${tag(related.length ? 'Product sources available' : 'No product source recorded', 'neutral')}<p>Recorded claim status: ${str(c.claim_status)}. ${related.length ? 'Sources are associated with the product; a claim-specific link is not recorded.' : 'Additional evidence is needed.'}</p>${related.map(sourceLink).join(' ')}</div>`;
+  let backing = claimSources(c.claim_id),
+    context = sources(c.product_id).filter(
+      (s) => !backing.some((b) => b.source_id === s.source_id),
+    );
+  return `<div class="claim"><h3>${esc(c.claim_text)}</h3><p>Scope: ${str(c.claim_scope)}</p>${backing
+    .map((s) =>
+      tag(displaySupportLevel(s.support_level), s.support_level === 'THIRD_PARTY' ? '' : 'warn'),
+    )
+    .join(' ')}<p>Recorded claim status: ${str(c.claim_status)}.</p>${
+    backing.length
+      ? `<p>Backed by ${backing.map((s) => `${str(s.source_title)} (${str(s.source_type)})`).join('; ')}</p>${backing.map(sourceLink).join(' ')}`
+      : '<p>No source in the dataset is linked to this claim; additional evidence is needed.</p>'
+  }${context.length ? `<details><summary>Other sources recorded for this product (${context.length})</summary>${context.map(sourceCard).join('')}</details>` : ''}</div>`;
 }
 function reportCard(r) {
   return `<div class="source-item"><h3>${str(r.source_file)}</h3><p>${esc(companyName(r.company_id))} · ${esc(r.report_type)} · ${r.report_year}</p><small>ID ${esc(r.report_id)} · Source PDF not included</small></div>`;
+}
+// Counted rather than written down, so the sentence stays true as evidence is added.
+function supportSummary() {
+  let total = D.bridge_claim_source.length,
+    independent = D.bridge_claim_source.filter((x) => x.support_level === 'THIRD_PARTY').length;
+  if (!total) return 'No claim is linked to a source yet.';
+  return `Each claim is linked to the source that backs it. ${independent} of ${total} rest on an independent publication; the other ${total - independent} rest on the subject company's own publication.`;
 }
 function claimsPage() {
   $('#content').innerHTML =
@@ -584,15 +614,20 @@ function claimsPage() {
       'Green Claims',
       'Search sustainability claims by product and review their evidence scope.',
     ) +
-    `<div class="note warn">No automated green score is calculated. Claims are extracted from sources and are not an LCA result.</div><div class="toolbar"><input id="search" placeholder="Search claim text…" aria-label="Search claims"><select id="companyfilter" aria-label="Filter by company">${options(D.dim_company, 'company_id', 'company_name', '', 'All companies')}</select><span id="count" class="count"></span></div><div id="results"></div>`;
+    `<div class="note warn">No automated green score is calculated. Claims are extracted from sources and are not an LCA result.</div><div class="note">${esc(supportSummary())}</div><div class="toolbar"><input id="search" placeholder="Search claim text…" aria-label="Search claims"><select id="companyfilter" aria-label="Filter by company">${options(D.dim_company, 'company_id', 'company_name', '', 'All companies')}</select><select id="supportfilter" aria-label="Filter by who published the backing source"><option value="">Any backing source</option><option value="THIRD_PARTY">Independent publication</option><option value="SELF_DECLARED">Company's own publication</option><option value="none">No source linked</option></select><span id="count" class="count"></span></div><div id="results"></div>`;
   let run = () => {
     let q = $('#search').value.toLowerCase(),
       co = $('#companyfilter').value,
-      cs = D.fact_product_sustainability_claim.filter(
-        (c) =>
+      sup = $('#supportfilter').value,
+      cs = D.fact_product_sustainability_claim.filter((c) => {
+        let backing = claimSources(c.claim_id);
+        return (
           c.claim_text.toLowerCase().includes(q) &&
-          (!co || product(c.product_id).company_id === co),
-      );
+          (!co || product(c.product_id).company_id === co) &&
+          (!sup ||
+            (sup === 'none' ? !backing.length : backing.some((s) => s.support_level === sup)))
+        );
+      });
     $('#count').textContent = cs.length + ' claims';
     $('#results').innerHTML =
       cs
@@ -604,6 +639,7 @@ function claimsPage() {
   };
   $('#search').oninput = run;
   $('#companyfilter').onchange = run;
+  $('#supportfilter').onchange = run;
   run();
 }
 function reportsPage() {
