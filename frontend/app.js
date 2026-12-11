@@ -51,6 +51,26 @@ const sources = (id) =>
   D.bridge_product_source
     .filter((x) => x.product_id === id)
     .map((x) => ({ ...by('dim_source', 'source_id', x.source_id), source_role: x.source_role }));
+const sourceCheck = (id) => D.fact_source_check.find((x) => x.source_id === id) || {};
+const displayLinkOutcome = (v) =>
+  ({
+    REACHABLE: 'Link resolves',
+    MOVED_HOST: 'Site moved, same page',
+    MOVED_PATH: 'Cited page no longer at this address',
+    NOT_FOUND: 'Link is dead',
+    SERVER_ERROR: 'Source server erroring',
+    UNREACHABLE: 'Could not reach source',
+  })[v] || displayCode(v || 'Not checked');
+// A moved or dead citation is a finding; a working one is reassurance, not a badge.
+const linkTone = (v) => (v === 'REACHABLE' ? 'neutral' : v === 'MOVED_HOST' ? '' : 'warn');
+const checkedOn = (c) => (c.checked_at ? String(c.checked_at).slice(0, 10) : '');
+const linkStatus = (id) => {
+  let c = sourceCheck(id);
+  if (!c.outcome) return '';
+  return `${tag(displayLinkOutcome(c.outcome), linkTone(c.outcome))}<small> · checked ${esc(checkedOn(c))}${
+    c.final_url ? ' · now resolves to ' + esc(c.final_url) : ''
+  }</small>`;
+};
 const claimSources = (id) =>
   D.bridge_claim_source
     .filter((x) => x.claim_id === id)
@@ -580,7 +600,7 @@ function documentCard(d) {
   return `<div class="source-item"><h3>${str(d.title)}</h3><p>${str(d.source_type)} · ${fmt(d.page_count)} pages · fetched ${str(d.fetched_at)}</p><p>${tag(displayCode(d.extraction_status), 'neutral')} ${tag('Automatically extracted; not reviewed', 'warn')}</p>${sourceLink({ source_url: d.source_url })}<details><summary>Source details and extracted first-page text</summary><p>SHA-256: ${esc(d.content_sha256)}</p><pre>${str(d.first_page_excerpt)}</pre></details></div>`;
 }
 function sourceCard(s) {
-  return `<div class="source-item"><h3>${str(s.source_title)}</h3><p>${str(s.source_type)} ${s.source_role ? '· ' + str(s.source_role) : ''}</p>${sourceLink(s)}</div>`;
+  return `<div class="source-item"><h3>${str(s.source_title)}</h3><p>${str(s.source_type)} ${s.source_role ? '· ' + str(s.source_role) : ''}</p><p>${linkStatus(s.source_id)}</p>${sourceLink(s)}</div>`;
 }
 function claimCard(c) {
   let backing = claimSources(c.claim_id),
@@ -593,19 +613,35 @@ function claimCard(c) {
     )
     .join(' ')}<p>Recorded claim status: ${str(c.claim_status)}.</p>${
     backing.length
-      ? `<p>Backed by ${backing.map((s) => `${str(s.source_title)} (${str(s.source_type)})`).join('; ')}</p>${backing.map(sourceLink).join(' ')}`
+      ? `<p>Backed by ${backing.map((s) => `${str(s.source_title)} (${str(s.source_type)})`).join('; ')}</p>${backing.map((s) => linkStatus(s.source_id)).join(' ')}${backing.map(sourceLink).join(' ')}`
       : '<p>No source in the dataset is linked to this claim; additional evidence is needed.</p>'
   }${context.length ? `<details><summary>Other sources recorded for this product (${context.length})</summary>${context.map(sourceCard).join('')}</details>` : ''}</div>`;
 }
 function reportCard(r) {
   return `<div class="source-item"><h3>${str(r.source_file)}</h3><p>${esc(companyName(r.company_id))} · ${esc(r.report_type)} · ${r.report_year}</p><small>ID ${esc(r.report_id)} · Source PDF not included</small></div>`;
 }
-// Counted rather than written down, so the sentence stays true as evidence is added.
+// Counted rather than written down, so the sentences stay true as evidence changes.
 function supportSummary() {
   let total = D.bridge_claim_source.length,
     independent = D.bridge_claim_source.filter((x) => x.support_level === 'THIRD_PARTY').length;
   if (!total) return 'No claim is linked to a source yet.';
   return `Each claim is linked to the source that backs it. ${independent} of ${total} rest on an independent publication; the other ${total - independent} rest on the subject company's own publication.`;
+}
+// A site migration that keeps the path still leads to the cited document, so it is not
+// counted here. A changed path or a dead link is: the address in the citation no longer
+// returns what was cited.
+function citationSummary() {
+  let checks = D.fact_source_check || [];
+  if (!checks.length) return '';
+  let lost = new Set(
+      checks
+        .filter((c) => c.outcome !== 'REACHABLE' && c.outcome !== 'MOVED_HOST')
+        .map((c) => c.source_id),
+    ),
+    affected = D.bridge_claim_source.filter((x) => lost.has(x.source_id)).length,
+    when = checkedOn(checks[0]);
+  if (!lost.size) return `Every cited source still resolved when last checked on ${when}.`;
+  return `${lost.size} of ${checks.length} cited sources no longer resolve to the address recorded for them, affecting ${affected} of ${D.bridge_claim_source.length} claims. Last checked ${when}. Reaching a page is not the same as the claim still being on it.`;
 }
 function claimsPage() {
   $('#content').innerHTML =
@@ -614,7 +650,7 @@ function claimsPage() {
       'Green Claims',
       'Search sustainability claims by product and review their evidence scope.',
     ) +
-    `<div class="note warn">No automated green score is calculated. Claims are extracted from sources and are not an LCA result.</div><div class="note">${esc(supportSummary())}</div><div class="toolbar"><input id="search" placeholder="Search claim text…" aria-label="Search claims"><select id="companyfilter" aria-label="Filter by company">${options(D.dim_company, 'company_id', 'company_name', '', 'All companies')}</select><select id="supportfilter" aria-label="Filter by who published the backing source"><option value="">Any backing source</option><option value="THIRD_PARTY">Independent publication</option><option value="SELF_DECLARED">Company's own publication</option><option value="none">No source linked</option></select><span id="count" class="count"></span></div><div id="results"></div>`;
+    `<div class="note warn">No automated green score is calculated. Claims are extracted from sources and are not an LCA result.</div><div class="note">${esc(supportSummary())}</div>${citationSummary() ? `<div class="note warn">${esc(citationSummary())}</div>` : ''}<div class="toolbar"><input id="search" placeholder="Search claim text…" aria-label="Search claims"><select id="companyfilter" aria-label="Filter by company">${options(D.dim_company, 'company_id', 'company_name', '', 'All companies')}</select><select id="supportfilter" aria-label="Filter by who published the backing source"><option value="">Any backing source</option><option value="THIRD_PARTY">Independent publication</option><option value="SELF_DECLARED">Company's own publication</option><option value="none">No source linked</option></select><span id="count" class="count"></span></div><div id="results"></div>`;
   let run = () => {
     let q = $('#search').value.toLowerCase(),
       co = $('#companyfilter').value,
@@ -649,7 +685,17 @@ function reportsPage() {
       'Reports, Sources & Dataset',
       'Review provenance and download data currently served from the database.',
     ) +
-    `<div class="kpis">${kpi('Company Reports', D.dim_report.length, 'Registered environmental reports')}${kpi('Product Sources', D.dim_source.length, 'URLs in source catalog')}${kpi('Environmental Metrics', D.dim_metric.length, 'Metric dictionary')}${kpi('Units', D.dim_unit.length, 'Original units retained')}</div><section class="card"><div class="sectiontop"><div><h2>Export Dataset</h2><p>UTF-8 CSV · current data from the database</p></div></div><div class="toolbar"><select id="exporttable" aria-label="Select a table to export as CSV">${Object.keys(
+    `<div class="kpis">${kpi('Company Reports', D.dim_report.length, 'Registered environmental reports')}${kpi('Product Sources', D.dim_source.length, 'URLs in source catalog')}${kpi(
+      'Citations Resolving',
+      (D.fact_source_check || []).filter(
+        (c) => c.outcome === 'REACHABLE' || c.outcome === 'MOVED_HOST',
+      ).length +
+        '/' +
+        (D.fact_source_check || []).length,
+      (D.fact_source_check || []).length
+        ? 'Last checked ' + checkedOn(D.fact_source_check[0])
+        : 'Not yet checked',
+    )}${kpi('Environmental Metrics', D.dim_metric.length, 'Metric dictionary')}${kpi('Units', D.dim_unit.length, 'Original units retained')}</div><section class="card"><div class="sectiontop"><div><h2>Export Dataset</h2><p>UTF-8 CSV · current data from the database</p></div></div><div class="toolbar"><select id="exporttable" aria-label="Select a table to export as CSV">${Object.keys(
       D,
     )
       .filter((x) => x.startsWith('dim_') || x.startsWith('fact_') || x.startsWith('bridge_'))
