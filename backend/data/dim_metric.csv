@@ -13,10 +13,12 @@ biomass_energy_share,Tỷ trọng năng lượng từ biomass trong tổng nhiê
 biomass_steam,Hơi sinh khối sử dụng,energy,UNIT035,1,1,false
 biomass_steam_energy,Năng lượng hơi sinh khối,energy,UNIT001,1,1,false
 biomass_steam_intensity,Cường độ hơi sinh khối,energy,UNIT043,1,1,false
+can_usage_reduction_yoy_pct,Mức giảm sử dụng lon so với năm trước,circularity,UNIT023,1,1,false
 can_wastage_reduction_pct,Giảm hao hụt lon rỗng,circularity,UNIT023,1,1,false
 carbon_neutralized_certified,Lượng carbon trung hòa có kiểm chứng,ghg,UNIT028,1,1,false
 carton_collection_trips,Số chuyến thu gom vỏ hộp,circularity,UNIT036,1,1,false
 carton_material_reduction_share,Giảm nguyên liệu giấy thùng carton,circularity,UNIT023,1,1,false
+carton_usage_reduction_yoy_pct,Mức giảm sử dụng thùng carton so với năm trước,circularity,UNIT023,1,1,false
 carton_wastage_reduction_pct,Giảm hao hụt thùng carton,circularity,UNIT023,1,1,false
 cng,CNG sử dụng,energy,UNIT021,1,1,false
 cng_energy_share,Tỷ trọng năng lượng từ CNG trong tổng nhiên liệu,energy,UNIT045,1,1,false
@@ -41,7 +43,8 @@ domestic_waste_intensity,Cường độ rác sinh hoạt,waste,,1,2,true
 domestic_waste_landfill_share,Tỷ lệ rác sinh hoạt chôn lấp,waste,UNIT023,2,1,true
 domestic_water_table_reported,Nước thải sinh hoạt theo bảng,water,UNIT015,1,1,false
 domestic_water_used,Nước dùng sinh hoạt,water,UNIT015,1,1,false
-electricity_consumption_reduction_yoy_pct,Giảm tổng điện so với 2020,energy,UNIT023,2,1,true
+electricity_consumption_increase_yoy_pct,Mức tăng tiêu thụ điện so với năm trước,energy,UNIT023,1,1,false
+electricity_consumption_reduction_yoy_pct,Giảm tổng điện so với 2020,energy,UNIT023,3,1,true
 electricity_energy,Năng lượng điện,energy,UNIT001,1,1,false
 electricity_energy_equivalent,Năng lượng điện quy đổi,energy,UNIT001,1,1,false
 electricity_ghg_inventory,Điện trong bảng kiểm kê GHG,energy,UNIT010,1,1,false
@@ -49,7 +52,7 @@ electricity_intensity_milk,Tỷ lệ cường độ năng lượng điện tại
 electricity_intensity_product,Cường độ điện,energy,,1,2,true
 electricity_intensity_reduction_vs_2021_pct,Giảm định mức điện so với 2021,energy,UNIT023,1,1,false
 electricity_intensity_reduction_vs_2022_pct,Giảm định mức điện so với 2022,energy,UNIT023,1,1,false
-electricity_intensity_sugarcane,Tỷ lệ cường độ năng lượng điện,energy,UNIT048,1,1,false
+electricity_intensity_sugarcane,Tỷ lệ cường độ năng lượng điện,energy,UNIT048,2,1,true
 electricity_reduction_yoy_pct,Giảm điện so với năm trước,energy,UNIT023,1,1,false
 electricity_saved_initiatives,Điện tiết kiệm từ sáng kiến,energy,UNIT010,1,1,false
 electricity_saved_vs_standard_share,Tỷ lệ điện tiết kiệm được so với mức chuẩn sản xuất,energy,UNIT045,1,1,false
@@ -98,7 +101,7 @@ ghg_fugitive_process,Phát thải rò rỉ và sản xuất,ghg,UNIT028,1,1,fals
 ghg_gasoline_transport,Phát thải xăng phương tiện,ghg,UNIT028,1,1,false
 ghg_industrial_wastewater,Phát thải xử lý nước thải công nghiệp,ghg,UNIT028,1,1,false
 ghg_intensity_beer,Cường độ phát thải bia,ghg,UNIT029,1,1,false
-ghg_intensity_dairy_farm,Dấu ấn carbon của trang trại sữa,ghg,UNIT051,1,1,false
+ghg_intensity_dairy_farm,Dấu ấn carbon của trang trại sữa,ghg,UNIT051,2,1,true
 ghg_intensity_milk,Bình quân/tấn sản phẩm sữa,ghg,UNIT031,1,1,false
 ghg_intensity_product,Cường độ phát thải,ghg,UNIT032,1,1,false
 ghg_intensity_reduction_vs_2023_pct,Giảm cường độ phát thải so với 2023,ghg,UNIT023,1,1,false
@@ -134,7 +137,7 @@ grid_energy_share,Tỷ lệ năng lượng từ điện lưới,energy,UNIT023,1
 groundwater_domestic,Nước ngầm phục vụ sinh hoạt,water,UNIT015,1,1,false
 groundwater_production,Nước ngầm phục vụ sản xuất,water,UNIT015,1,1,false
 groundwater_samples,Số mẫu nước dưới đất,monitoring,UNIT024,1,1,false
-groundwater_withdrawal,Nước ngầm (nước dưới đất),water,UNIT015,1,1,false
+groundwater_withdrawal,Nước ngầm (nước dưới đất),water,UNIT015,2,1,true
 hazardous_waste,Chất thải nguy hại,waste,UNIT026,2,1,true
 hazardous_waste_ash_disposed,Tro - xử lý trực tiếp (hazardous),waste,UNIT026,1,1,false
 hazardous_waste_ash_diverted,Tro - chuyển hướng khỏi xử lý cuối (hazardous),waste,UNIT026,1,1,false
@@ -183,13 +186,17 @@ hazardous_waste_total_diverted,Tổng - chuyển hướng khỏi xử lý cuối
 hazardous_waste_total_generated,Tổng - tổng phát sinh (hazardous),waste,UNIT026,1,1,false
 hazardous_waste_treated_share,Tỷ lệ chất thải nguy hại được xử lý đầy đủ,waste,UNIT045,1,1,false
 high_arsenic_waste_rock,Đất đá thải hàm lượng Asen cao,mining_waste,UNIT015,1,1,false
+hops_extract_usage_reduction_yoy_pct,Mức giảm sử dụng cao hoa houblon so với năm trước,circularity,UNIT023,1,1,false
+hops_input_mass,Hoa Hublon sử dụng cho sản xuất,circularity,UNIT011,1,1,false
+hops_input_mass_reduction_yoy_pct,Mức giảm hoa hublon so với năm trước,circularity,UNIT023,1,1,false
+hops_pellets_usage_reduction_yoy_pct,Mức giảm sử dụng hoa houblon viên so với năm trước,circularity,UNIT023,1,1,false
 hydroelectricity_reported,Điện được nguồn gọi là thủy điện,energy,UNIT010,1,1,false
 industrial_sludge,Bùn thải công nghiệp,waste,UNIT026,2,1,true
 industrial_wastewater_treated,Nước thải công nghiệp xử lý theo diễn giải,water,UNIT015,1,1,false
 industrial_water_table_reported,Nước thải công nghiệp theo bảng,water,UNIT015,1,1,false
 irrigation_water_supplied,Nước cấp cho tưới tiêu địa phương,water,UNIT015,1,1,false
 iso_14001_pct,Tỷ lệ đơn vị có chứng nhận/xác minh ISO 14001,certification,UNIT023,1,1,false
-iso_14001_units,Số đơn vị có chứng nhận/xác minh ISO 14001,certification,UNIT037,1,1,false
+iso_14001_units,Số đơn vị có chứng nhận/xác minh ISO 14001,certification,UNIT037,2,1,true
 iso_14064_1_pct,Tỷ lệ đơn vị có chứng nhận/xác minh ISO 14064-1,certification,UNIT023,1,1,false
 iso_14064_1_units,Số đơn vị có chứng nhận/xác minh ISO 14064-1,certification,UNIT037,1,1,false
 iso_14068_1_pct,Tỷ lệ đơn vị có chứng nhận/xác minh ISO 14068-1,certification,UNIT023,1,1,false
@@ -201,16 +208,21 @@ iso_27001_units,Số đơn vị có chứng nhận/xác minh ISO 27001,certifica
 iso_45001_pct,Tỷ lệ đơn vị có chứng nhận/xác minh ISO 45001,certification,UNIT023,1,1,false
 iso_45001_units,Số đơn vị có chứng nhận/xác minh ISO 45001,certification,UNIT037,1,1,false
 iso_50001_pct,Tỷ lệ đơn vị có chứng nhận/xác minh ISO 50001,certification,UNIT023,1,1,false
-iso_50001_units,Số đơn vị có chứng nhận/xác minh ISO 50001,certification,UNIT037,1,1,false
+iso_50001_units,Số đơn vị có chứng nhận/xác minh ISO 50001,certification,UNIT037,2,1,true
 iso_9001_pct,Tỷ lệ cơ sở chứng nhận 9001,certification,UNIT023,2,1,true
 iso_9001_units,Số cơ sở chứng nhận 9001,certification,UNIT037,2,1,true
+label_usage_reduction_yoy_pct,Mức giảm sử dụng nhãn so với năm trước,circularity,UNIT023,1,1,false
 label_wastage_reduction_pct,Giảm hao hụt nhãn,circularity,UNIT023,1,1,false
 led_lighting_adoption_share,Tỷ lệ nhà máy sử dụng đèn LED,energy,UNIT045,1,1,false
 led_lighting_units,Số đèn LED đã lắp đặt,energy,UNIT052,1,1,false
+lid_usage_reduction_yoy_pct,Mức giảm sử dụng nắp so với năm trước,circularity,UNIT023,1,1,false
 lid_wastage_reduction_pct,Giảm hao hụt nắp lon,circularity,UNIT023,1,1,false
 lightweighted_probi_bottles,Số chai Probi giảm độ dày,circularity,UNIT005,1,1,false
 livestock_wastewater_reused_share,Tỷ lệ nước thải chăn nuôi tái sử dụng,water,UNIT023,1,1,false
 lpg_mass,LPG,energy,UNIT026,1,1,false
+malt_input_mass,Mạch nha sử dụng cho sản xuất,circularity,UNIT011,1,1,false
+malt_input_mass_reduction_yoy_pct,Mức giảm mạch nha so với năm trước,circularity,UNIT023,1,1,false
+malt_usage_reduction_yoy_pct,Mức giảm sử dụng mạch nha so với năm trước,circularity,UNIT023,1,1,false
 milk_cartons_collected_mass_program,Khối lượng vỏ hộp sữa thu gom,circularity,UNIT026,2,1,true
 milk_cartons_collected_program,Vỏ hộp sữa thu gom chương trình Vỏ xinh,circularity,UNIT006,1,1,false
 milk_product_output,Sản lượng sản phẩm sữa,production,UNIT026,1,1,false
@@ -296,7 +308,7 @@ purchased_steam,Hơi mua ngoài,energy,UNIT035,1,1,false
 pvc_pipe_recycling_share,Tỷ lệ ống PVC tái chế,circularity,UNIT023,1,1,false
 rainwater_withdrawal,Nước mưa,water,UNIT015,1,1,false
 recyclable_waste,Chất thải có thể tái chế,waste,UNIT026,1,1,false
-recycled_material_input_share,Tỷ lệ nguyên vật liệu tái chế đầu vào,circularity,UNIT023,1,1,false
+recycled_material_input_share,Tỷ lệ nguyên vật liệu tái chế đầu vào,circularity,UNIT023,2,1,true
 redesigned_straws,Số ống hút được giảm chiều dài và độ dày,circularity,UNIT025,1,1,false
 refrigerant_conversion_share,Hệ thống lạnh chuyển R22 sang NH3,air_emissions,UNIT023,1,1,false
 renewable_energy,Năng lượng tái tạo sử dụng,energy,UNIT001,1,1,false
@@ -308,12 +320,15 @@ reusable_recyclable_beverage_packaging_share,Mục tiêu bao bì đồ uống t�
 reusable_recyclable_biodegradable_packaging_share,Mục tiêu bao bì tái sử dụng/tái chế/phân hủy sinh học,circularity,UNIT023,1,1,false
 rice_husk_mass_ghg_inventory,Trấu nghiền trong kiểm kê,energy,UNIT026,1,1,false
 rice_husk_mass_supplier,Trấu đơn vị cấp hơi,energy,UNIT026,1,1,false
+rice_input_mass,Gạo sử dụng cho sản xuất,circularity,UNIT011,1,1,false
+rice_input_mass_reduction_yoy_pct,Mức giảm gạo so với năm trước,circularity,UNIT023,1,1,false
+rice_usage_reduction_yoy_pct,Mức giảm sử dụng gạo so với năm trước,circularity,UNIT023,1,1,false
 scope_1_2_ghg_excluding_vietsugar,Tổng phạm vi 1 và phạm vi 2 từ Vinamilk (*),ghg,UNIT028,1,1,false
 scope_1_2_ghg_total,Tổng phạm vi 1 và phạm vi 2,ghg,UNIT028,2,1,true
 scope_1_flag,Phát thải Scope 1 FLAG,ghg,UNIT028,1,1,false
-scope_1_ghg,PHẠM VI 1,ghg,UNIT028,2,1,true
+scope_1_ghg,PHẠM VI 1,ghg,UNIT028,3,1,true
 scope_1_nonflag,Phát thải Scope 1 Non-FLAG,ghg,UNIT028,1,1,false
-scope_2_ghg,PHẠM VI 2,ghg,UNIT028,2,1,true
+scope_2_ghg,PHẠM VI 2,ghg,UNIT028,3,1,true
 scope_2_nonflag,Phát thải Scope 2 Non-FLAG,ghg,UNIT028,1,1,false
 scope_3_ghg_mine_contractors,Phát thải Scope 3 từ nhà thầu tại mỏ,ghg,UNIT028,1,1,false
 scrap_waste,Phế liệu,waste,UNIT026,1,1,false
@@ -339,16 +354,19 @@ solar_share_of_pilot_factories_electricity,Tỷ lệ điện mặt trời dự k
 solar_share_production_segment,Tỷ lệ điện mặt trời mảng sản xuất,energy,UNIT023,1,1,false
 sox_concentration,Nồng độ SOx khí thải,air_emissions,UNIT020,1,1,false
 steam_consumption,Hơi nước bão hòa tiêu thụ,energy,UNIT035,1,1,false
-steam_consumption_reduction_yoy_pct,Giảm tổng hơi so với 2020,energy,UNIT023,2,1,true
+steam_consumption_increase_yoy_pct,Mức tăng tiêu thụ hơi so với năm trước,energy,UNIT023,1,1,false
+steam_consumption_reduction_yoy_pct,Giảm tổng hơi so với 2020,energy,UNIT023,3,1,true
 steam_generated_initiatives,Hơi tạo ra phục vụ vận hành từ sáng kiến,energy,UNIT035,1,1,false
 steam_intensity_reduction_vs_2021_pct,Giảm định mức hơi so với 2021,energy,UNIT023,1,1,false
 steam_intensity_reduction_vs_2022_pct,Giảm định mức hơi so với 2022,energy,UNIT023,1,1,false
+sugar_input_mass,Đường sử dụng cho sản xuất,circularity,UNIT011,1,1,false
+sugar_input_mass_reduction_yoy_pct,Mức giảm đường so với năm trước,circularity,UNIT023,1,1,false
 sugar_output,Sản lượng đường,production,UNIT026,1,1,false
 sulfide_tailings,Quặng đuôi Sunfua,mining_waste,UNIT026,1,1,false
 supplementary_wastewater_treatment_capacity,Công suất hệ thống xử lý hóa lý bổ sung,water,UNIT016,1,1,false
 supplier_water,Nước từ nhà cung cấp,water,UNIT015,1,1,false
 surface_water_samples,Số mẫu nước mặt,monitoring,UNIT024,1,1,false
-surface_water_withdrawal,Nước mặt sử dụng,water,UNIT015,2,1,true
+surface_water_withdrawal,Nước mặt sử dụng,water,UNIT015,3,1,true
 tailings_total,Tổng quặng đuôi,mining_waste,UNIT026,1,1,false
 thermal_energy,Nhiệt năng tiêu thụ,energy,UNIT001,1,1,false
 total_co2_emissions,Tổng phát thải CO2 (Carbon footprint),ghg,UNIT026,1,1,false
@@ -356,9 +374,9 @@ total_electricity,Tổng điện tiêu thụ,energy,UNIT010,1,1,false
 total_energy,Tổng năng lượng tiêu thụ,energy,UNIT001,3,1,true
 total_energy_excluding_vietsugar,Tổng năng lượng tiêu thụ của Vinamilk (**),energy,UNIT001,1,1,false
 total_waste,Tổng chất thải công nghiệp,waste,UNIT026,2,1,true
-total_water_consumption,Tổng nước tiêu thụ,water,UNIT015,1,1,false
-total_water_discharge,Tổng nước thải đầu ra,water,UNIT015,4,1,true
-total_water_input,Tổng nước đầu vào,water,UNIT015,1,1,false
+total_water_consumption,Tổng nước tiêu thụ,water,UNIT015,2,1,true
+total_water_discharge,Tổng nước thải đầu ra,water,UNIT015,5,1,true
+total_water_input,Tổng nước đầu vào,water,UNIT015,2,1,true
 total_water_table_reported,Tổng lượng nước theo bảng,water,UNIT015,1,1,false
 total_water_used,Tổng nước sử dụng,water,UNIT015,1,1,false
 total_water_withdrawal,Tổng lượng nước khai thác,water,UNIT015,1,1,false
@@ -390,10 +408,11 @@ wastewater_treated_share,Tỷ lệ nước thải sản xuất được xử lý
 wastewater_treatment_capacity,Công suất trạm xử lý nước thải,water,UNIT016,1,1,false
 wastewater_volume_unit_unknown,"Nước thải theo bảng, chưa rõ đơn vị",water,UNIT038,1,1,false
 water_based_ink_carton_share,Tỷ lệ thùng giấy dùng mực hệ nước,circularity,UNIT023,1,1,false
+water_consumption_increase_yoy_pct,Mức tăng tiêu thụ nước so với năm trước,water,UNIT023,1,1,false
 water_consumption_intensity_beer,Cường độ tiêu thụ nước bia,water,UNIT008,1,1,false
 water_consumption_intensity_reduction_vs_2023_pct,Giảm cường độ tiêu thụ nước so với 2023,water,UNIT023,2,1,true
 water_consumption_nonstressed_areas,Nước tiêu thụ vùng không thiếu nước,water,UNIT015,1,1,false
-water_consumption_reduction_yoy_pct,Giảm tổng nước so với 2020,water,UNIT023,2,1,true
+water_consumption_reduction_yoy_pct,Giảm tổng nước so với 2020,water,UNIT023,3,1,true
 water_consumption_stressed_areas,Nước tiêu thụ vùng thiếu nước,water,UNIT015,1,1,false
 water_extraction_permit_compliance_share,Tỷ lệ đơn vị khai thác nước đúng công suất cho phép,water,UNIT045,1,1,false
 water_input_intensity_product,Cường độ nước,water,UNIT018,3,1,true
@@ -406,7 +425,7 @@ water_reused_cot,Nước tuần hoàn từ COT,water,UNIT015,1,1,false
 water_reused_dp2,Nước tuần hoàn DP2,water,UNIT015,1,1,false
 water_reused_otc,Nước tuần hoàn từ hồ OTC,water,UNIT015,1,1,false
 water_reused_ptp,Nước tuần hoàn từ hồ PTP,water,UNIT015,1,1,false
-water_reused_share,Tỷ lệ nước tuần hoàn tái sử dụng sản xuất,water,,4,2,true
+water_reused_share,Tỷ lệ nước tuần hoàn tái sử dụng sản xuất,water,,5,2,true
 water_reused_stc,Nước tuần hoàn từ hồ STC,water,UNIT015,1,1,false
 water_reused_vnotch,Nước tuần hoàn từ V-notch,water,UNIT015,1,1,false
 water_saved_cip,Nước tiết kiệm do tối ưu CIP,water,UNIT019,1,1,false

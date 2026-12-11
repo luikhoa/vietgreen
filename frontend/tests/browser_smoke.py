@@ -10,7 +10,7 @@ with sync_playwright() as playwright:
     page.goto('http://web:8000/', wait_until='networkidle')
     page.get_by_role('heading', name='Understand the Data. See the Evidence.').wait_for()
     data = page.evaluate("fetch('/api/catalog').then(r=>r.json())")
-    assert len(data['dim_company']) == 7 and data['summary']['observations'] == 2302
+    assert len(data['dim_company']) == 7 and data['summary']['observations'] == 2467
     assert any(
         d['source_id'] == 'SRC001' and d['company_id'] == 'COM005'
         for d in data['pipeline_documents']
