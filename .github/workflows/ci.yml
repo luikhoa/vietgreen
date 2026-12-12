@@ -44,6 +44,7 @@ jobs:
           python backend/tests/test_insights.py
           python backend/tests/test_build_seed.py
           python backend/tests/test_claim_source_bridge.py
+          python backend/tests/test_check_source_links.py
 
       # Two parts of backend/data are generated: build_seed.py projects the flat source onto
       # the environment tables, and build_claim_source_bridge.py derives bridge_claim_source
@@ -51,6 +52,12 @@ jobs:
       # empty, the committed data and its inputs have drifted apart -- either someone
       # hand-edited backend/data, or a builder changed without the data being rebuilt. Fix by
       # re-running the builders, not by editing the CSVs.
+      #
+      # check_source_links.py is deliberately absent here. It makes live requests to eleven
+      # third-party websites, so its output depends on their state at the moment it runs and
+      # can never be reproduced on demand. It writes backend/data/fact_source_check.csv as a
+      # dated snapshot; run it by hand, read the diff, commit it. Nothing below rewrites that
+      # file, so it does not drift.
       - name: Generated data is reproducible from its sources
         run: |
           python backend/tools/build_seed.py

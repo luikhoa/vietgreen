@@ -69,6 +69,11 @@ with sync_playwright() as playwright:
     assert page.locator('#count').inner_text() == '0 claims'
     page.select_option('#supportfilter', 'SELF_DECLARED')
     assert page.locator('#count').inner_text() == '20 claims'
+    # Link health is a point-in-time snapshot, so assert the wiring rather than a verdict:
+    # every source carries a checked date, and a claim whose citation moved says so.
+    assert len(data['fact_source_check']) == len(data['dim_source'])
+    page.goto('http://web:8000/#product/COM005-P008', wait_until='networkidle')
+    page.get_by_text('Cited page no longer at this address', exact=False).first.wait_for()
     page.set_viewport_size({'width': 390, 'height': 844})
     page.goto('http://web:8000/#companies', wait_until='networkidle')
     page.locator('#menu').click()
