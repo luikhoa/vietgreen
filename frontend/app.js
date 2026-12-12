@@ -643,6 +643,21 @@ function citationSummary() {
   if (!lost.size) return `Every cited source still resolved when last checked on ${when}.`;
   return `${lost.size} of ${checks.length} cited sources no longer resolve to the address recorded for them, affecting ${affected} of ${D.bridge_claim_source.length} claims. Last checked ${when}. Reaching a page is not the same as the claim still being on it.`;
 }
+// Why the independent-publication count above is zero: the only third-party environmental
+// certification within reach does not cover this sector. Counted, so it corrects itself if
+// the register ever grows to include one of these companies.
+function ecolabelSummary() {
+  let reg = D.dim_ecolabel_certificate || [];
+  if (!reg.length) return '';
+  let holders = new Set(reg.map((c) => c.holder_name)).size,
+    years = [...new Set(reg.map((c) => c.decision_date.slice(0, 4)))].sort(),
+    studied = new Set(D.dim_company.map((c) => c.company_name)),
+    overlap = reg.filter((c) => [...studied].some((n) => c.holder_name.includes(n))).length;
+  return `Nhãn sinh thái Việt Nam, the national ecolabel, is the only third-party environmental certification this dataset can reach. Its register holds ${reg.length} certificates (${years.join('-')}) across ${holders} holders, every one of them plastic packaging, and ${overlap === 0 ? 'none is held by a company covered here' : overlap + ' are held by a company covered here'}. The scheme does not currently extend to food and beverage, so no claim above could be backed by it even in principle.`;
+}
+function ecolabelCard(c) {
+  return `<div class="source-item"><h3>${str(c.product_name)}</h3><p>${str(c.holder_name)}</p><p>${tag(str(c.certificate_code), 'neutral')} ${tag('Valid to ' + str(c.valid_until))}</p><small>${str(c.decision_number)} · ${str(c.decision_date)} · ${esc(c.certified_material)}</small></div>`;
+}
 function claimsPage() {
   $('#content').innerHTML =
     heading(
@@ -650,7 +665,7 @@ function claimsPage() {
       'Green Claims',
       'Search sustainability claims by product and review their evidence scope.',
     ) +
-    `<div class="note warn">No automated green score is calculated. Claims are extracted from sources and are not an LCA result.</div><div class="note">${esc(supportSummary())}</div>${citationSummary() ? `<div class="note warn">${esc(citationSummary())}</div>` : ''}<div class="toolbar"><input id="search" placeholder="Search claim text…" aria-label="Search claims"><select id="companyfilter" aria-label="Filter by company">${options(D.dim_company, 'company_id', 'company_name', '', 'All companies')}</select><select id="supportfilter" aria-label="Filter by who published the backing source"><option value="">Any backing source</option><option value="THIRD_PARTY">Independent publication</option><option value="SELF_DECLARED">Company's own publication</option><option value="none">No source linked</option></select><span id="count" class="count"></span></div><div id="results"></div>`;
+    `<div class="note warn">No automated green score is calculated. Claims are extracted from sources and are not an LCA result.</div><div class="note">${esc(supportSummary())}</div>${citationSummary() ? `<div class="note warn">${esc(citationSummary())}</div>` : ''}${ecolabelSummary() ? `<div class="note">${esc(ecolabelSummary())}</div>` : ''}<div class="toolbar"><input id="search" placeholder="Search claim text…" aria-label="Search claims"><select id="companyfilter" aria-label="Filter by company">${options(D.dim_company, 'company_id', 'company_name', '', 'All companies')}</select><select id="supportfilter" aria-label="Filter by who published the backing source"><option value="">Any backing source</option><option value="THIRD_PARTY">Independent publication</option><option value="SELF_DECLARED">Company's own publication</option><option value="none">No source linked</option></select><span id="count" class="count"></span></div><div id="results"></div>`;
   let run = () => {
     let q = $('#search').value.toLowerCase(),
       co = $('#companyfilter').value,
@@ -703,7 +718,7 @@ function reportsPage() {
       .map((n) => `<option>${n}</option>`)
       .join(
         '',
-      )}</select><button class="primary" id="export">Download CSV ↓</button></div><div class="note">For Excel safety, strings beginning with formula characters are prefixed in the exported file.</div></section><div class="toolbar"><input id="search" placeholder="Search sources or reports…" aria-label="Search sources"></div><div class="row"><section class="card"><h2>Product Sources</h2><div id="source-results"></div></section><section class="card"><h2>Company Reports</h2><div id="report-results"></div></section></div>`;
+      )}</select><button class="primary" id="export">Download CSV ↓</button></div><div class="note">For Excel safety, strings beginning with formula characters are prefixed in the exported file.</div></section><div class="toolbar"><input id="search" placeholder="Search sources or reports…" aria-label="Search sources"></div><div class="row"><section class="card"><h2>Product Sources</h2><div id="source-results"></div></section><section class="card"><h2>Company Reports</h2><div id="report-results"></div></section></div><section class="card"><h2>Vietnam Ecolabel Register</h2><p class="subtitle">Nhãn sinh thái Việt Nam — the ministry's own register of certified products. Held as third-party reference; no company in this dataset appears in it.</p><div id="ecolabel-results"></div></section>`;
   $('#export').onclick = () => {
     location.href = '/api/export?table=' + encodeURIComponent($('#exporttable').value);
   };
@@ -713,6 +728,15 @@ function reportsPage() {
       D.dim_source
         .filter((x) => (x.source_title + ' ' + x.source_type).toLowerCase().includes(q))
         .map(sourceCard)
+        .join('') || '<div class="empty">No results found.</div>';
+    $('#ecolabel-results').innerHTML =
+      (D.dim_ecolabel_certificate || [])
+        .filter((x) =>
+          (x.product_name + ' ' + x.holder_name + ' ' + x.certificate_code)
+            .toLowerCase()
+            .includes(q),
+        )
+        .map(ecolabelCard)
         .join('') || '<div class="empty">No results found.</div>';
     $('#report-results').innerHTML =
       D.dim_report
