@@ -27,6 +27,7 @@ PK = {
     'bridge_product_award': 'product_award_id',
     'bridge_claim_source': 'claim_source_id',
     'fact_source_check': 'source_check_id',
+    'dim_ecolabel_certificate': 'ecolabel_certificate_id',
 }
 ORDER = [
     'dim_industry',
@@ -48,6 +49,7 @@ ORDER = [
     'bridge_product_award',
     'bridge_claim_source',
     'fact_source_check',
+    'dim_ecolabel_certificate',
 ]
 # Surrogate ids are unique across the warehouse, so a column named like some table's
 # primary key is a reference to it. Facts count, not just dimensions:
