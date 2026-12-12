@@ -46,12 +46,14 @@ jobs:
           python backend/tests/test_claim_source_bridge.py
           python backend/tests/test_check_source_links.py
           python backend/tests/test_ecolabel_registry.py
+          python backend/tests/test_pgi_registry.py
           python backend/tests/test_static_parity.py
 
-      # Three parts of backend/data are generated: build_seed.py projects the flat source
+      # Four parts of backend/data are generated: build_seed.py projects the flat source
       # onto the environment tables, build_claim_source_bridge.py derives bridge_claim_source
-      # from the committed product tables, and build_ecolabel_registry.py projects the
-      # committed ecolabel register. Regenerating must be a no-op: if this diff is not
+      # from the committed product tables, build_ecolabel_registry.py projects the committed
+      # ecolabel register, and build_pgi_registry.py projects the committed PGI extract onto
+      # dim_province, dim_pgi_component and the index fact. Regenerating must be a no-op: if this diff is not
       # empty, the committed data and its inputs have drifted apart -- either someone
       # hand-edited backend/data, or a builder changed without the data being rebuilt. Fix by
       # re-running the builders, not by editing the CSVs.
@@ -66,6 +68,7 @@ jobs:
           python backend/tools/build_seed.py
           python backend/tools/build_claim_source_bridge.py
           python backend/tools/build_ecolabel_registry.py
+          python backend/tools/build_pgi_registry.py
           git diff --exit-code -- backend/data/
 
       # Pipeline modules import each other absolutely (`from pipeline.processing

@@ -87,3 +87,19 @@ dim_ecolabel_certificate,issuing_body,,BTNMT / BNNMT,The ministry was renamed mi
 dim_ecolabel_certificate,valid_until,,Expiry of the certificate,ISO date; always after decision_date.
 dim_ecolabel_certificate,holder_address,,Address as given in the decision,"The register also carries a 2025 re-mapped address, not extracted."
 dim_ecolabel_certificate,source_file,,Register the row came from,"The ministry PDF, held in the data estate."
+dim_province,province_id,PK,Surrogate province key,"PRV001-PRV063, assigned on the unaccented province name so ids never depend on a collation setting."
+dim_province,province_name,,Official Vietnamese province name,"Canonicalised from the editions’ differing spellings (Đắk Lắk/Đăk Lăk) and abbreviations (BRVT, TP.HCM)."
+dim_province,province_name_en,,English province name,VCCI’s own English spelling from the 2024 workbook’s English sheet; three abbreviations expanded.
+dim_province,region_vi,,"Region, Vietnamese","One of six regions, as printed in the Vùng column."
+dim_province,region_en,,"Region, English",VCCI’s own English region label from the 2024 English sheet.
+dim_pgi_component,pgi_component_id,PK,Surrogate PGI component key,PGC000 is the overall unweighted index; PGC001-PGC004 are its four components.
+dim_pgi_component,component_number,,Component number 0-4,0 denotes the overall index rather than a component.
+dim_pgi_component,component_name_vi,,"Component name, Vietnamese",VCCI’s 2024 wording. Earlier editions word some components differently; the per-edition wording stays in the staging CSV.
+dim_pgi_component,component_name_en,,"Component name, English",VCCI’s own English sheet titles from the 2024 workbook.
+fact_province_green_index,province_green_index_id,PK,Surrogate score key,"PGI0001 onwards, ordered by edition then province then component."
+fact_province_green_index,province_id,FK,Province scored,References dim_province.
+fact_province_green_index,pgi_component_id,FK,Component scored,References dim_pgi_component.
+fact_province_green_index,edition_year,,PGI edition the score comes from,"An edition label, NOT a time axis: VCCI rebuilt the indicator set between editions, so cross-edition differences are mostly methodology. Compare provinces within one edition only."
+fact_province_green_index,score,,Published component or overall score,"Quoted from VCCI, never recomputed. The published overall is not the sum of the published components (off by up to 0.148 in 2022), so 2023, which publishes no overall, has none here."
+fact_province_green_index,indicator_count,,How many indicators built that component in that edition,Empty for the overall index. Carried on every row so the comparability limit is visible at the point of use.
+fact_province_green_index,source_file,,VCCI appendix workbook the score was read from,"Three editions: 2022, 2023 and 2024 appendix tables."

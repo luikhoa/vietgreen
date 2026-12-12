@@ -114,6 +114,7 @@ const nav = [
   ['products', 'package-search', 'Products'],
   ['claims', 'file-search', 'Green Claims'],
   ['reports', 'files', 'Reports & Sources'],
+  ['provinces', 'map-pin', 'Provincial Context'],
   ['quality', 'shield-check', 'Data Quality'],
 ];
 $('#nav').innerHTML =
@@ -666,6 +667,128 @@ function ecolabelSummary() {
 function ecolabelCard(c) {
   return `<div class="source-item"><h3>${str(c.product_name)}</h3><p>${str(c.holder_name)}</p><p>${tag(str(c.certificate_code), 'neutral')} ${tag('Valid to ' + str(c.valid_until))}</p><small>${str(c.decision_number)} · ${str(c.decision_date)} · ${esc(c.certified_material)}</small></div>`;
 }
+// The Provincial Green Index is reference data about provinces, not about the companies in
+// this dataset, and the two are deliberately not joined -- see provinceScopeNote(). It arrives
+// from its own endpoint rather than the catalog because 882 scores should not be in the
+// first-paint payload for a panel most visits never open.
+let provinceIndex = null;
+async function loadProvinceIndex() {
+  if (!provinceIndex) provinceIndex = await api('/api/province-index');
+  return provinceIndex;
+}
+function provinceEditionNote(rows, edition) {
+  let counts = (e) =>
+    JSON.stringify(
+      [
+        ...new Set(
+          rows
+            .filter((r) => String(r.edition_year) === String(e) && r.indicator_count)
+            .map((r) => r.component_number + ':' + r.indicator_count),
+        ),
+      ].sort(),
+    );
+  let editions = [...new Set(rows.map((r) => String(r.edition_year)))].sort(),
+    moved = editions.filter((e, i) => i > 0 && counts(e) !== counts(editions[i - 1]));
+  return `VCCI rebuilt the indicator set between editions${
+    moved.length ? ' (' + moved.join(' and ') + ')' : ''
+  }, so these scores are ${editions.length} separate cross-sections, not a time series. Ranking provinces against each other within ${edition} is sound; reading one province's score across editions is mostly a measure of VCCI's methodology changing, so the dashboard does not chart it.`;
+}
+function provinceScopeNote() {
+  return "PGI scores a provincial government's environmental governance, as reported by businesses operating there. It is not a score for any company, and nothing here is joined to the companies above: the annual reports publish lists of legal entities rather than lists of production sites, so a company-to-province link could not be sourced evenly enough to publish.";
+}
+function provinceRow(r, best) {
+  // Bars are scaled against the leader in the current filter, not against the component's
+  // theoretical maximum, so the spread stays readable -- PGI scores cluster tightly.
+  let width = best ? Math.max(1, (Number(r.score) / best) * 100) : 0;
+  return `<div class="bar-row" title="${esc(r.province_name_en + ' · ' + r.region_en)}"><span>${esc(r.province_name)}</span><div class="bar-track"><i style="width:${width}%"></i></div><b>${fmt(r.score)}</b></div>`;
+}
+async function provincesPage() {
+  let mine = requestId;
+  $('#content').innerHTML =
+    heading(
+      'Provincial context',
+      'Provincial Green Index',
+      "VCCI's environmental governance score for all 63 provinces, held as published reference data.",
+    ) + '<div class="loading">Loading the provincial index…</div>';
+  let rows;
+  try {
+    rows = await loadProvinceIndex();
+  } catch (e) {
+    if (mine === requestId) $('#content').innerHTML = `<div class="error">${esc(e.message)}</div>`;
+    return;
+  }
+  if (mine !== requestId || !rows.length) {
+    if (mine === requestId)
+      $('#content').innerHTML = '<div class="empty">No provincial data.</div>';
+    return;
+  }
+  let editions = [...new Set(rows.map((r) => String(r.edition_year)))].sort().reverse(),
+    components = [...new Map(rows.map((r) => [r.pgi_component_id, r])).values()].sort(
+      (a, b) => a.component_number - b.component_number,
+    ),
+    regions = [...new Set(rows.map((r) => r.region_en))].sort();
+  $('#content').innerHTML =
+    heading(
+      'Provincial context',
+      'Provincial Green Index',
+      "VCCI's environmental governance score for all 63 provinces, held as published reference data.",
+    ) +
+    `<div class="note warn">${esc(provinceEditionNote(rows, editions[0]))}</div><div class="note">${esc(provinceScopeNote())}</div><div class="toolbar"><select id="edition" aria-label="PGI edition">${editions
+      .map((e) => `<option value="${esc(e)}">${esc(e)} edition</option>`)
+      .join('')}</select><select id="component" aria-label="Index or component">${components
+      .map((c) => `<option value="${esc(c.pgi_component_id)}">${esc(c.component_name_en)}</option>`)
+      .join(
+        '',
+      )}</select><select id="region" aria-label="Filter by region"><option value="">All regions</option>${regions
+      .map((r) => `<option value="${esc(r)}">${esc(r)}</option>`)
+      .join(
+        '',
+      )}</select><span id="count" class="count"></span></div><div id="pgi-meta"></div><div id="results"></div>`;
+  let run = () => {
+    let edition = $('#edition').value,
+      componentId = $('#component').value,
+      region = $('#region').value,
+      picked = rows.filter(
+        (r) =>
+          String(r.edition_year) === edition &&
+          r.pgi_component_id === componentId &&
+          (!region || r.region_en === region),
+      );
+    // 2023 publishes no overall index, so that pairing is legitimately empty.
+    if (!picked.length) {
+      $('#count').textContent = '0 provinces';
+      $('#pgi-meta').innerHTML = '';
+      $('#results').innerHTML = `<div class="empty">The ${esc(
+        edition,
+      )} edition does not publish this score. The overall index is published for ${esc(
+        [
+          ...new Set(
+            rows
+              .filter((r) => String(r.component_number) === '0')
+              .map((r) => String(r.edition_year)),
+          ),
+        ]
+          .sort()
+          .join(' and '),
+      )} only.</div>`;
+      return;
+    }
+    let sorted = [...picked].sort((a, b) => Number(b.score) - Number(a.score)),
+      best = Number(sorted[0].score),
+      indicators = sorted[0].indicator_count;
+    $('#count').textContent = sorted.length + ' provinces';
+    $('#pgi-meta').innerHTML = `<div class="note">${esc(
+      indicators
+        ? `Built from ${indicators} indicators in the ${edition} edition. Comparable with the other provinces listed here, not with the same component in another edition.`
+        : `The published overall index for ${edition}. VCCI totals it from unrounded inputs, so it is not exactly the sum of the four components shown separately here.`,
+    )} Source: ${esc(sorted[0].source_file)}</div>`;
+    $('#results').innerHTML = sorted.map((r) => provinceRow(r, best)).join('');
+  };
+  $('#edition').onchange = run;
+  $('#component').onchange = run;
+  $('#region').onchange = run;
+  run();
+}
 function claimsPage() {
   $('#content').innerHTML =
     heading(
@@ -807,6 +930,7 @@ async function route() {
         company: () => companyDetail(id),
         product: () => productDetail(id),
         claims: claimsPage,
+        provinces: provincesPage,
         reports: reportsPage,
         quality: qualityPage,
       })[name] || missing
