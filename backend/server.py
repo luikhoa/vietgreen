@@ -31,10 +31,22 @@ def pipeline_documents():
         ORDER BY d.fetched_at DESC, d.source_id""")
 
 
+# Facts large enough to pay for their own request. The catalog is the first-paint payload, so
+# a table that only one panel reads does not belong in it: fact_environment_metric has
+# /api/metrics, fact_province_green_index has /api/province-index.
+BULK_FACTS = ('fact_environment_metric', 'fact_province_green_index')
+
+PROVINCE_INDEX_SQL = """SELECT f.edition_year, f.score, f.indicator_count, f.source_file,
+        p.province_id, p.province_name, p.province_name_en, p.region_vi, p.region_en,
+        c.pgi_component_id, c.component_number, c.component_name_vi, c.component_name_en
+    FROM fact_province_green_index f
+    JOIN dim_province p ON p.province_id=f.province_id
+    JOIN dim_pgi_component c ON c.pgi_component_id=f.pgi_component_id
+    ORDER BY f.edition_year DESC, c.component_number, f.score DESC, p.province_id"""
+
+
 def catalog():
-    result = {
-        name: query('SELECT * FROM ' + name) for name in ORDER if name != 'fact_environment_metric'
-    }
+    result = {name: query('SELECT * FROM ' + name) for name in ORDER if name not in BULK_FACTS}
     result['summary'] = query(
         'SELECT COUNT(*) AS observations, MIN(year) AS first_year, MAX(year) AS last_year FROM fact_environment_metric'
     )[0]
@@ -147,6 +159,8 @@ class Handler(SimpleHTTPRequestHandler):
                         (params.get('company_id', [''])[0],),
                     )
                 )
+            elif url.path == '/api/province-index':
+                self.send_json(query(PROVINCE_INDEX_SQL))
             elif url.path == '/api/series':
                 self.send_json(series(params))
             elif url.path == '/api/export':

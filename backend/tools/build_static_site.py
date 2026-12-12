@@ -13,6 +13,7 @@ as files the CDN can serve:
     data/catalog.json              the /api/catalog response
     data/observations.json         every fact row, enriched exactly as /api/metrics enriches
     data/insights.json             the /api/insights response, unfiltered
+    data/province-index.json       the /api/province-index response, the PGI reference data
     data/insights/<company>.json   the same response filtered to one company
     data/export/<table>.csv        what /api/export returns for each table
 
@@ -151,6 +152,7 @@ def main(argv=None):
             'catalog.json': server.catalog(),
             'observations.json': observations,
             'insights.json': trend_insights(db.query(INSIGHTS_SQL)),
+            'province-index.json': db.query(server.PROVINCE_INDEX_SQL),
         }
         sizes = {name: write_json(out / 'data' / name, body) for name, body in payloads.items()}
 

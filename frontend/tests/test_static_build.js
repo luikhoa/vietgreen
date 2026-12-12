@@ -70,11 +70,32 @@ const api = global.window.STATIC_API;
     assert.ok(Array.isArray(metrics), 'company-metrics for ' + company.company_id);
   }
 
+  // The provincial index is pre-rendered whole and must not have leaked into the catalog --
+  // 882 scores in the first-paint payload is exactly what the separate endpoint avoids.
+  const provinces = await api('/api/province-index');
+  assert.ok(provinces.length > 0, 'province index is pre-rendered');
+  assert.ok(!('fact_province_green_index' in catalog), 'index must stay out of the catalog');
+  assert.ok(Array.isArray(catalog.dim_province), 'but its dimensions are in the catalog');
+  for (const field of ['province_name', 'component_number', 'edition_year', 'score']) {
+    assert.ok(field in provinces[0], 'province index is joined with ' + field);
+  }
+  // The overall index exists for some editions and not others; the panel relies on that.
+  const overall = new Set(
+    provinces.filter((r) => String(r.component_number) === '0').map((r) => String(r.edition_year)),
+  );
+  const all = new Set(provinces.map((r) => String(r.edition_year)));
+  assert.ok(overall.size > 0 && overall.size < all.size, 'some edition publishes no overall');
+
   // A company with no computed insights must give [] rather than an unhandled 404.
   assert.deepStrictEqual(await api('/api/insights?company_id=NOPE'), []);
 
   // Export is a navigation, so the adapter returns a URL; the file behind it must exist.
-  for (const table of ['dim_company', 'fact_environment_metric', 'dim_ecolabel_certificate']) {
+  for (const table of [
+    'dim_company',
+    'fact_environment_metric',
+    'dim_ecolabel_certificate',
+    'fact_province_green_index',
+  ]) {
     const url = global.window.STATIC_EXPORT_URL(table);
     assert.ok(fs.existsSync(path.join(DIST, url)), 'export file missing: ' + url);
   }
@@ -83,7 +104,8 @@ const api = global.window.STATIC_API;
 
   console.log(
     'PASS: built site answers catalog, metrics paging, per-company insights and ' +
-      'company-metrics, exports resolve, adapter is injected before app.js',
+      'company-metrics, serves the provincial index separately, exports resolve, ' +
+      'adapter is injected before app.js',
   );
 })().catch((e) => {
   console.error('FAIL:', e.message);

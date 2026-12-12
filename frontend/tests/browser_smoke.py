@@ -80,6 +80,25 @@ with sync_playwright() as playwright:
     page.get_by_role('heading', name='Vietnam Ecolabel Register').wait_for()
     page.get_by_text('VN-ECO-2024-001', exact=False).first.wait_for()
     assert len(data['dim_ecolabel_certificate']) == 13
+    # The provincial index is reference data about provinces, served by its own endpoint so
+    # 882 scores stay out of the first-paint catalog. Assert both halves of that: the
+    # dimensions ride along in the catalog, the fact does not, and the panel still renders.
+    assert len(data['dim_province']) == 63
+    assert 'fact_province_green_index' not in data
+    index = page.evaluate("fetch('/api/province-index').then(r=>r.json())")
+    assert len(index) == 882, len(index)
+    page.goto('http://web:8000/#provinces', wait_until='networkidle')
+    page.get_by_text('VCCI rebuilt the indicator set between editions', exact=False).wait_for()
+    page.get_by_text('It is not a score for any company', exact=False).wait_for()
+    page.locator('.bar-row').first.wait_for()
+    assert page.locator('#count').inner_text() == '63 provinces'
+    # 2023 publishes its four components but no overall index, so that pairing is empty by
+    # design and must explain itself rather than render an empty list.
+    page.select_option('#edition', '2023')
+    page.get_by_text('does not publish this score', exact=False).wait_for()
+    page.select_option('#component', label='Environmental Leadership')
+    page.locator('.bar-row').first.wait_for()
+    assert page.locator('#count').inner_text() == '63 provinces'
     page.set_viewport_size({'width': 390, 'height': 844})
     page.goto('http://web:8000/#companies', wait_until='networkidle')
     page.locator('#menu').click()
@@ -88,5 +107,5 @@ with sync_playwright() as playwright:
     browser.close()
 print(
     'PASS: desktop/mobile navigation, API evidence, company/product pages, claim-to-source'
-    ' evidence, chart exclusions, evidence dialog'
+    ' evidence, chart exclusions, evidence dialog, provincial index'
 )

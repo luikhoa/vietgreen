@@ -5,7 +5,7 @@
 // Served by the Python backend, this file is absent and app.js talks to the real API, so
 // there is one frontend rather than two.
 //
-// Four of the six endpoints are pre-rendered whole. The two that take arbitrary parameters
+// Five of the seven endpoints are pre-rendered whole. The two that take arbitrary parameters
 // are computed here, and `filterObservations` is a deliberate reimplementation of the SQL in
 // `server.metrics()` -- which is a risk, so backend/tests/test_static_parity.py runs both
 // over the same data for a spread of queries and fails if they disagree on a single row.
@@ -121,6 +121,8 @@ async function staticApi(path) {
       }
       return loadJSON('insights.json');
     }
+    case '/api/province-index':
+      return loadJSON('province-index.json');
     case '/api/metrics':
       return filterObservations(await loadJSON('observations.json'), params);
     case '/api/company-metrics':
