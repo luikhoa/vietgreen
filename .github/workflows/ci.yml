@@ -46,6 +46,7 @@ jobs:
           python backend/tests/test_claim_source_bridge.py
           python backend/tests/test_check_source_links.py
           python backend/tests/test_ecolabel_registry.py
+          python backend/tests/test_static_parity.py
 
       # Three parts of backend/data are generated: build_seed.py projects the flat source
       # onto the environment tables, build_claim_source_bridge.py derives bridge_claim_source
@@ -87,6 +88,14 @@ jobs:
 
       - name: Frontend tests
         run: node frontend/tests/test_overview.js
+
+      # The deployed site is a build of this repo, so build it here. test_static_parity.py
+      # (above) proves the JS filters agree with the SQL they replace; this proves a built
+      # dist/ actually answers every call app.js makes from files that are present.
+      - name: Static site builds and is self-sufficient
+        run: |
+          python backend/tools/build_static_site.py
+          node frontend/tests/test_static_build.js
 
   stack:
     name: Full stack from an empty volume

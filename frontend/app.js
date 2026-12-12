@@ -179,11 +179,19 @@ if (!('closedBy' in HTMLDialogElement.prototype)) {
     pressedOutside = false;
   });
 }
+// The one place the app talks to a server. On the static deployment there is none, and
+// static-api.js answers from pre-rendered files instead; that script is injected only into
+// the built site, so running against the backend is unchanged.
 async function api(path) {
+  if (window.STATIC_API) return window.STATIC_API(path);
   let r = await fetch(path);
   if (!r.ok) throw Error((await r.json()).error || 'Could not load data');
   return r.json();
 }
+const exportUrl = (table) =>
+  window.STATIC_EXPORT_URL
+    ? window.STATIC_EXPORT_URL(table)
+    : '/api/export?table=' + encodeURIComponent(table);
 function companyCard(c) {
   let s = stats(c.company_id),
     ps = products(c.company_id);
@@ -720,7 +728,7 @@ function reportsPage() {
         '',
       )}</select><button class="primary" id="export">Download CSV ↓</button></div><div class="note">For Excel safety, strings beginning with formula characters are prefixed in the exported file.</div></section><div class="toolbar"><input id="search" placeholder="Search sources or reports…" aria-label="Search sources"></div><div class="row"><section class="card"><h2>Product Sources</h2><div id="source-results"></div></section><section class="card"><h2>Company Reports</h2><div id="report-results"></div></section></div><section class="card"><h2>Vietnam Ecolabel Register</h2><p class="subtitle">Nhãn sinh thái Việt Nam — the ministry's own register of certified products. Held as third-party reference; no company in this dataset appears in it.</p><div id="ecolabel-results"></div></section>`;
   $('#export').onclick = () => {
-    location.href = '/api/export?table=' + encodeURIComponent($('#exporttable').value);
+    location.href = exportUrl($('#exporttable').value);
   };
   let run = () => {
     let q = $('#search').value.toLowerCase();

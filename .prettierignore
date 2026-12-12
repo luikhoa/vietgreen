@@ -14,3 +14,4 @@ docs/ui-review
 # singleQuote preference would churn for no readability gain.
 *.yaml
 *.yml
+dist
