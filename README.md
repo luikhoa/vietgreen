@@ -78,3 +78,26 @@ failing: `pipeline_document_evidence` is created by the optional pipeline, so on
 
 Pipeline tests import `pipeline.*` absolutely, so they need `backend/` as the working
 directory (or on `PYTHONPATH`) — the same arrangement the Airflow image uses.
+
+## Static deployment
+
+The dashboard also builds to a static site with no server and no database:
+
+```bash
+python3 backend/tools/build_static_site.py   # writes dist/
+```
+
+Every API response is pre-rendered by the same functions that serve it live — the build seeds
+a throwaway SQLite database from `backend/data`, then calls `server.catalog()` and
+`insights.trend_insights()` directly, so there is no second implementation of them. The two
+endpoints that take arbitrary parameters, `/api/metrics` and `/api/company-metrics`, cannot be
+enumerated, so `frontend/static-api.js` computes those in the browser over a pre-rendered
+`observations.json`. That _is_ a second implementation, so
+`backend/tests/test_static_parity.py` runs it against the SQL for 28 queries chosen to probe
+where they could disagree, and fails if a single row differs.
+
+`frontend/static-api.js` is injected into the built `index.html` by the build and is absent
+when the backend serves the app, so there is one frontend rather than two.
+
+`vercel.json` points Vercel at that build command. First load is about 26 KB gzipped
+(`catalog.json`); the fact table and per-company insights load only when a page needs them.
