@@ -28,6 +28,9 @@ PK = {
     'bridge_claim_source': 'claim_source_id',
     'fact_source_check': 'source_check_id',
     'dim_ecolabel_certificate': 'ecolabel_certificate_id',
+    'dim_province': 'province_id',
+    'dim_pgi_component': 'pgi_component_id',
+    'fact_province_green_index': 'province_green_index_id',
 }
 ORDER = [
     'dim_industry',
@@ -50,6 +53,9 @@ ORDER = [
     'bridge_claim_source',
     'fact_source_check',
     'dim_ecolabel_certificate',
+    'dim_province',
+    'dim_pgi_component',
+    'fact_province_green_index',
 ]
 # Surrogate ids are unique across the warehouse, so a column named like some table's
 # primary key is a reference to it. Facts count, not just dimensions:
@@ -129,6 +135,8 @@ def load_files():
 def col_type(name, col):
     if name == 'fact_environment_metric' and col in ('value', 'source_value'):
         return 'DOUBLE PRECISION'
+    if name == 'fact_province_green_index' and col == 'score':
+        return 'DOUBLE PRECISION'
     if col in (
         'year',
         'report_year',
@@ -137,6 +145,9 @@ def col_type(name, col):
         'name_variant_count',
         'unit_variant_count',
         'http_status',
+        'edition_year',
+        'indicator_count',
+        'component_number',
     ):
         return 'INTEGER'
     return 'TEXT'
