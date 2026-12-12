@@ -74,6 +74,12 @@ with sync_playwright() as playwright:
     assert len(data['fact_source_check']) == len(data['dim_source'])
     page.goto('http://web:8000/#product/COM005-P008', wait_until='networkidle')
     page.get_by_text('Cited page no longer at this address', exact=False).first.wait_for()
+    # The ecolabel register is third-party reference data that joins to nothing here, so
+    # assert it is actually rendered rather than silently absent.
+    page.goto('http://web:8000/#reports', wait_until='networkidle')
+    page.get_by_role('heading', name='Vietnam Ecolabel Register').wait_for()
+    page.get_by_text('VN-ECO-2024-001', exact=False).first.wait_for()
+    assert len(data['dim_ecolabel_certificate']) == 13
     page.set_viewport_size({'width': 390, 'height': 844})
     page.goto('http://web:8000/#companies', wait_until='networkidle')
     page.locator('#menu').click()
