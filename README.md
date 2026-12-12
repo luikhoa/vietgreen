@@ -15,7 +15,7 @@ backend/    Python API (stdlib http.server), SQLite/Postgres data layer, and the
 frontend/   static UI served by the backend (no build step)
   index.html, app.js, overview.js, style.css, brand/, images/
   tests/      JS logic tests + Playwright browser checks (need a running stack)
-docs/       design rationale, UI/UX audit, brand concepts
+docs/       design rationale, UI/UX audit, brand concepts, data provenance notes
 ```
 
 ## Run it
@@ -52,6 +52,7 @@ Runnable locally, no services required:
 ```
 .venv/bin/python backend/tests/test_smoke.py              # SQLite integration, 6 tests
 .venv/bin/python backend/tests/test_insights.py           # pure logic, 2 tests
+.venv/bin/python backend/tests/test_pgi_registry.py       # PGI projection, 18 tests
 node frontend/tests/test_overview.js                      # run from repo root
 cd backend && ../.venv/bin/python -m unittest pipeline.tests.test_processing   # 5 tests
 ```
@@ -78,6 +79,19 @@ failing: `pipeline_document_evidence` is created by the optional pipeline, so on
 
 Pipeline tests import `pipeline.*` absolutely, so they need `backend/` as the working
 directory (or on `PYTHONPATH`) — the same arrangement the Airflow image uses.
+
+## Provincial reference data
+
+`dim_province`, `dim_pgi_component` and `fact_province_green_index` hold VCCI's Provincial
+Green Index for all 63 provinces across the 2022, 2023 and 2024 editions. It scores provincial
+governments, not companies, and is **not** joined to the companies in this dataset — the
+annual reports publish lists of legal entities rather than lists of production sites, so the
+link could not be sourced evenly enough to publish. The editions are also not a time series:
+VCCI rebuilt the indicator set between them, so comparing one province across editions mostly
+measures the methodology changing.
+
+Both points, the extraction, and the shape a bridge would need are in
+[docs/PROVINCIAL_GREEN_INDEX.md](docs/PROVINCIAL_GREEN_INDEX.md).
 
 ## Static deployment
 
