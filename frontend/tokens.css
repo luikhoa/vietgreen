@@ -1,0 +1,86 @@
+/* VietGreen design tokens.
+ *
+ * One :root, read top to bottom. Earlier versions of this file carried four separate blocks
+ * that redefined each other and ninety --legacy-color-N values with no meaning attached to
+ * the name, which is how the interface ended up with eleven greens and no way to tell which
+ * one meant "this link is dead".
+ *
+ * Palette: warm stone paper, deep botanical forest, near-black ink with a green cast. The
+ * three brand values are fixed by frontend/brand/*.svg and cannot drift.
+ */
+:root {
+  /* Brand, fixed by the logo assets. */
+  --brand-forest: #173f30;
+  --brand-ivory: #f4f7eb;
+  --brand-lime: #b9d98d;
+
+  /* Surfaces, warm end of neutral so the greens read botanical rather than clinical. */
+  --paper: #f7f5ef;
+  --leaf: #fffefa;
+  --paper-sunk: #f1efe6;
+  --paper-green: #e9efe2;
+
+  /* Ink. --ink is near-black carrying a green cast; nothing on paper is pure #000 or #111. */
+  --ink: #14201b;
+  --ink-2: #4b5a53;
+  --ink-3: #6c7a71;
+
+  /* Structure. */
+  --forest: #1b4332;
+  --forest-deep: #112e22;
+  --moss: #2d6a4f;
+  --rule: #ded9cb;
+  --rule-strong: #c6c0ae;
+
+  /* Semantic status. Muted on purpose: a working citation is reassurance, not a trophy,
+   * and a dead one is a finding, not an alarm. Each is >= 4.5:1 on --leaf and --paper. */
+  --ok: #37664f;
+  --ok-ground: #e4ede3;
+  --caution: #80621f;
+  --caution-ground: #f5eeda;
+  --broken: #92392c;
+  --broken-ground: #f6e6e1;
+  --quiet: #5f6d64;
+  --quiet-ground: #ecebe3;
+
+  /* Dark rail. */
+  --rail-text: #dbe7d9;
+  --rail-muted: #9db4a4;
+  --rail-active: #24543f;
+
+  /* Type. Three roles, no more: a bookish oldstyle serif for voice, a UI sans for
+   * everything operational, and a mono reserved for figures so columns of numbers line up.
+   * No webfont -- the frontend has no build step and must work with no network. */
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --font-ui: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+  --font-figure:
+    "SF Mono", "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* Minor third from 15px, rounded to whole pixels. */
+  --t-xs: 12px;
+  --t-sm: 13px;
+  --t-base: 15px;
+  --t-md: 17px;
+  --t-lg: 21px;
+  --t-xl: 26px;
+  --t-2xl: 33px;
+  --t-3xl: 42px;
+
+  /* Spacing, a 4px grid with the section rhythm named so it stays consistent. */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 22px;
+  --s-6: 30px;
+  --s-7: 40px;
+  --s-8: 56px;
+  --pad-card: 22px;
+  --pad-gutter: 40px;
+  --measure: 68ch;
+
+  --radius: 6px;
+  --radius-lg: 10px;
+  --focus: #8a6a24;
+  --shadow: 0 1px 2px rgb(20 32 27 / 4%), 0 8px 24px rgb(20 32 27 / 5%);
+}

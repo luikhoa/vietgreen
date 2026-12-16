@@ -1,0 +1,35 @@
+# What Vercel uploads for the build.
+#
+# The deployed artifact is a pre-built static site: `vercel.json` runs
+# `backend/tools/build_static_site.py`, which seeds a throwaway SQLite database from
+# backend/data and writes dist/. Nothing is served by Python at runtime.
+#
+# Vercel's import scan treats a Dockerfile, a requirements.txt or a Compose file as evidence
+# of a deployable service, so it was offering backend/ and backend/pipeline/ as separate
+# Python apps. Excluding those markers from the upload removes the signal. The build is
+# unaffected because it reads none of them -- it imports only db.py, insights.py and
+# server.py, and those are pure standard library (psycopg is imported lazily and only when
+# DATABASE_URL is set, which the build explicitly unsets).
+#
+# Anything the build DOES read is deliberately absent from this file:
+#   backend/data/   backend/tools/   backend/db.py   backend/insights.py
+#   backend/server.py   frontend/   package.json   vercel.json
+
+# Service and runtime markers -- the cause of the misdetection
+compose.yaml
+.dockerignore
+.env.example
+backend/Dockerfile
+backend/requirements.txt
+backend/pipeline/
+frontend/tests/
+requirements-dev.txt
+
+# Not read by the build
+backend/tests/
+docs/
+.github/
+.prettierignore
+.git-blame-ignore-revs
+ruff.toml
+README.md

@@ -1,0 +1,6 @@
+# Commits that are pure mechanical reformatting -- skip them in blame.
+# Enable locally with:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# style: apply ruff format and prettier
+1924c7720b917028e7bca2d2330dbb94fe29c5ad

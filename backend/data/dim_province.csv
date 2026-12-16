@@ -1,0 +1,64 @@
+﻿province_id,province_name,province_name_en,region_vi,region_en
+PRV001,An Giang,An Giang,Đồng bằng Sông Cửu Long,Mekong River
+PRV002,Bắc Giang,Bac Giang,Trung du miền núi phía Bắc,Northern midlands and mountains
+PRV003,Bắc Kạn,Bac Kan,Trung du miền núi phía Bắc,Northern midlands and mountains
+PRV004,Bạc Liêu,Bac Lieu,Đồng bằng Sông Cửu Long,Mekong River
+PRV005,Bắc Ninh,Bac Ninh,Đồng bằng sông Hồng,Red River Delta
+PRV006,Bà Rịa - Vũng Tàu,Ba Ria - Vung Tau,Đông Nam Bộ,Southeast
+PRV007,Bến Tre,Ben Tre,Đồng bằng Sông Cửu Long,Mekong River
+PRV008,Bình Định,Binh Dinh,Duyên hải miền Trung,Central Coast
+PRV009,Bình Dương,Binh Duong,Đông Nam Bộ,Southeast
+PRV010,Bình Phước,Binh Phuoc,Đông Nam Bộ,Southeast
+PRV011,Bình Thuận,Binh Thuan,Duyên hải miền Trung,Central Coast
+PRV012,Cà Mau,Ca Mau,Đồng bằng Sông Cửu Long,Mekong River
+PRV013,Cần Thơ,Can Tho,Đồng bằng Sông Cửu Long,Mekong River
+PRV014,Cao Bằng,Cao Bang,Trung du miền núi phía Bắc,Northern midlands and mountains
+PRV015,Đắk Lắk,Dak Lak,Tây Nguyên,Central Highlands
+PRV016,Đắk Nông,Dak Nong,Tây Nguyên,Central Highlands
+PRV017,Đà Nẵng,Da Nang,Duyên hải miền Trung,Central Coast
+PRV018,Điện Biên,Dien Bien,Trung du miền núi phía Bắc,Northern midlands and mountains
+PRV019,Đồng Nai,Dong Nai,Đông Nam Bộ,Southeast
+PRV020,Đồng Tháp,Dong Thap,Đồng bằng Sông Cửu Long,Mekong River
+PRV021,Gia Lai,Gia Lai,Tây Nguyên,Central Highlands
+PRV022,Hà Giang,Ha Giang,Trung du miền núi phía Bắc,Northern midlands and mountains
+PRV023,Hải Dương,Hai Duong,Đồng bằng sông Hồng,Red River Delta
+PRV024,Hải Phòng,Hai Phong,Đồng bằng sông Hồng,Red River Delta
+PRV025,Hà Nam,Ha Nam,Đồng bằng sông Hồng,Red River Delta
+PRV026,Hà Nội,Ha Noi,Đồng bằng sông Hồng,Red River Delta
+PRV027,Hà Tĩnh,Ha Tinh,Duyên hải miền Trung,Central Coast
+PRV028,Hậu Giang,Hau Giang,Đồng bằng Sông Cửu Long,Mekong River
+PRV029,Hòa Bình,Hoa Binh,Trung du miền núi phía Bắc,Northern midlands and mountains
+PRV030,Hưng Yên,Hung Yen,Đồng bằng sông Hồng,Red River Delta
+PRV031,Khánh Hòa,Khanh Hoa,Duyên hải miền Trung,Central Coast
+PRV032,Kiên Giang,Kien Giang,Đồng bằng Sông Cửu Long,Mekong River
+PRV033,Kon Tum,Kon Tum,Tây Nguyên,Central Highlands
+PRV034,Lai Châu,Lai Chau,Trung du miền núi phía Bắc,Northern midlands and mountains
+PRV035,Lâm Đồng,Lam Dong,Tây Nguyên,Central Highlands
+PRV036,Lạng Sơn,Lang Son,Trung du miền núi phía Bắc,Northern midlands and mountains
+PRV037,Lào Cai,Lao Cai,Trung du miền núi phía Bắc,Northern midlands and mountains
+PRV038,Long An,Long An,Đồng bằng Sông Cửu Long,Mekong River
+PRV039,Nam Định,Nam Dinh,Đồng bằng sông Hồng,Red River Delta
+PRV040,Nghệ An,Nghe An,Duyên hải miền Trung,Central Coast
+PRV041,Ninh Bình,Ninh Binh,Đồng bằng sông Hồng,Red River Delta
+PRV042,Ninh Thuận,Ninh Thuan,Duyên hải miền Trung,Central Coast
+PRV043,Phú Thọ,Phu Tho,Trung du miền núi phía Bắc,Northern midlands and mountains
+PRV044,Phú Yên,Phu Yen,Duyên hải miền Trung,Central Coast
+PRV045,Quảng Bình,Quang Binh,Duyên hải miền Trung,Central Coast
+PRV046,Quảng Nam,Quang Nam,Duyên hải miền Trung,Central Coast
+PRV047,Quảng Ngãi,Quang Ngai,Duyên hải miền Trung,Central Coast
+PRV048,Quảng Ninh,Quang Ninh,Đồng bằng sông Hồng,Red River Delta
+PRV049,Quảng Trị,Quang Tri,Duyên hải miền Trung,Central Coast
+PRV050,Sóc Trăng,Soc Trang,Đồng bằng Sông Cửu Long,Mekong River
+PRV051,Sơn La,Son La,Trung du miền núi phía Bắc,Northern midlands and mountains
+PRV052,Tây Ninh,Tay Ninh,Đông Nam Bộ,Southeast
+PRV053,Thái Bình,Thai Binh,Đồng bằng sông Hồng,Red River Delta
+PRV054,Thái Nguyên,Thai Nguyen,Trung du miền núi phía Bắc,Northern midlands and mountains
+PRV055,Thanh Hóa,Thanh Hoa,Duyên hải miền Trung,Central Coast
+PRV056,Thành phố Hồ Chí Minh,Ho Chi Minh City,Đông Nam Bộ,Southeast
+PRV057,Thừa Thiên Huế,Thua Thien Hue,Duyên hải miền Trung,Central Coast
+PRV058,Tiền Giang,Tien Giang,Đồng bằng Sông Cửu Long,Mekong River
+PRV059,Trà Vinh,Tra Vinh,Đồng bằng Sông Cửu Long,Mekong River
+PRV060,Tuyên Quang,Tuyen Quang,Trung du miền núi phía Bắc,Northern midlands and mountains
+PRV061,Vĩnh Long,Vinh Long,Đồng bằng Sông Cửu Long,Mekong River
+PRV062,Vĩnh Phúc,Vinh Phuc,Đồng bằng sông Hồng,Red River Delta
+PRV063,Yên Bái,Yen Bai,Trung du miền núi phía Bắc,Northern midlands and mountains

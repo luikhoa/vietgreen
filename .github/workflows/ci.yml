@@ -1,0 +1,170 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A new push to the same branch makes the previous run's answer obsolete.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Formatters and unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # 3.12 matches backend/Dockerfile, so CI tests the interpreter that ships.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            requirements-dev.txt
+
+      - name: Install Python dependencies
+        run: pip install -r backend/requirements.txt -r requirements-dev.txt
+
+      - name: ruff format
+        run: ruff format --check .
+
+      - name: ruff check
+        run: ruff check .
+
+      - name: Backend tests
+        run: |
+          python backend/tests/test_smoke.py
+          python backend/tests/test_insights.py
+          python backend/tests/test_build_seed.py
+          python backend/tests/test_claim_source_bridge.py
+          python backend/tests/test_check_source_links.py
+          python backend/tests/test_ecolabel_registry.py
+          python backend/tests/test_pgi_registry.py
+          python backend/tests/test_static_parity.py
+
+      # Four parts of backend/data are generated: build_seed.py projects the flat source
+      # onto the environment tables, build_claim_source_bridge.py derives bridge_claim_source
+      # from the committed product tables, build_ecolabel_registry.py projects the committed
+      # ecolabel register, and build_pgi_registry.py projects the committed PGI extract onto
+      # dim_province, dim_pgi_component and the index fact. Regenerating must be a no-op: if this diff is not
+      # empty, the committed data and its inputs have drifted apart -- either someone
+      # hand-edited backend/data, or a builder changed without the data being rebuilt. Fix by
+      # re-running the builders, not by editing the CSVs.
+      #
+      # check_source_links.py is deliberately absent here. It makes live requests to eleven
+      # third-party websites, so its output depends on their state at the moment it runs and
+      # can never be reproduced on demand. It writes backend/data/fact_source_check.csv as a
+      # dated snapshot; run it by hand, read the diff, commit it. Nothing below rewrites that
+      # file, so it does not drift.
+      - name: Generated data is reproducible from its sources
+        run: |
+          python backend/tools/build_seed.py
+          python backend/tools/build_claim_source_bridge.py
+          python backend/tools/build_ecolabel_registry.py
+          python backend/tools/build_pgi_registry.py
+          git diff --exit-code -- backend/data/
+
+      # Pipeline modules import each other absolutely (`from pipeline.processing
+      # import ...`), so they need backend/ as the working directory -- the same
+      # arrangement backend/pipeline/Dockerfile sets up with PYTHONPATH.
+      - name: Pipeline tests
+        working-directory: backend
+        run: python -m unittest pipeline.tests.test_processing
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: prettier
+        run: npx prettier --check .
+
+      - name: Frontend tests
+        run: node frontend/tests/test_overview.js
+
+      # The deployed site is a build of this repo, so build it here. test_static_parity.py
+      # (above) proves the JS filters agree with the SQL they replace; this proves a built
+      # dist/ actually answers every call app.js makes from files that are present.
+      - name: Static site builds and is self-sufficient
+        run: |
+          python backend/tools/build_static_site.py
+          node frontend/tests/test_static_build.js
+
+  stack:
+    name: Full stack from an empty volume
+    # Pinned, not `ubuntu-latest`. Playwright installs system libraries by OS name and
+    # refuses an OS it does not recognise, so the day GitHub moved `ubuntu-latest` to 26.04
+    # this job failed with "Playwright does not support chromium on ubuntu26.04-x64" while
+    # nothing in this repository had changed. A named runner makes the browser step
+    # reproducible; bump it deliberately, together with the Playwright pin below.
+    runs-on: ubuntu-24.04
+    # Compose reads these from the environment, so no .env file is needed. They
+    # are throwaway credentials for a container that is destroyed with the runner.
+    env:
+      POSTGRES_PASSWORD: ci_postgres_password
+      MINIO_ROOT_PASSWORD: ci_minio_password
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Every run starts with no volumes at all, which is exactly the case that
+      # `external: true` used to break: db.initialize() has to seed Postgres from
+      # backend/data/*.csv on first boot, or the assertions below fail.
+      - name: Build and start the stack
+        run: docker compose up -d --build --wait
+
+      - name: Show what is running
+        run: docker compose ps
+
+      # Asserts the API contract, the seeded row counts, and -- since the UI once
+      # 404'd in Docker while /api/* kept answering 200 -- that the frontend is
+      # actually served.
+      - name: End-to-end HTTP checks
+        run: python backend/tests/e2e/http_smoke.py
+        env:
+          BASE_URL: http://localhost:8000
+
+      # Unit tests never execute app.js, so without this the rendering code is the one part
+      # of the system CI does not run. Three bugs have shipped past a green suite and been
+      # caught only in a browser: an integer compared against a string literal, a `new Set`
+      # over row objects that never deduped, and /api/series missing from the static
+      # adapter. Chromium only -- installing all three engines costs ~400 MB and nothing
+      # asserted here is engine-specific.
+      #
+      # The version is the one the suite was last verified against by hand. It is
+      # independent of frontend/tests/Dockerfile, which pins its own for local runs and is
+      # not built here.
+      #
+      # Deliberately not in requirements-dev.txt: that file is installed by the `checks` job
+      # and by anyone running the formatters, and it should not drag a browser download
+      # behind it.
+      - name: Install Playwright
+        run: |
+          pip install playwright==1.63.0
+          python -m playwright install --with-deps chromium
+
+      - name: Browser checks
+        run: python frontend/tests/browser_smoke.py
+        env:
+          BASE_URL: http://localhost:8000
+
+      - name: Container logs
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
