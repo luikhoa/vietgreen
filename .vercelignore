@@ -13,7 +13,10 @@
 #
 # Anything the build DOES read is deliberately absent from this file:
 #   backend/data/   backend/tools/   backend/db.py   backend/insights.py
-#   backend/server.py   frontend/   package.json   vercel.json
+#   backend/server.py   frontend/ (including frontend/public/)   package.json   vercel.json
+#
+# backend/tools/public_site.py renders the public pages and is imported by the build, so
+# backend/tools/ must stay readable here too.
 
 # Service and runtime markers -- the cause of the misdetection
 compose.yaml

@@ -6,12 +6,15 @@
 // there is one frontend rather than two.
 //
 // Four of the seven endpoints are pre-rendered whole. The three that take arbitrary
-// parameters are computed here from observations.json, and each is a deliberate
+// parameters are computed here from the observation shards, and each is a deliberate
 // reimplementation of SQL in server.py -- which is a risk, so
 // backend/tests/test_static_parity.py runs both over the same data for a spread of queries
 // and fails if they disagree on a single row.
 
-const STATIC_DATA = 'data/';
+// Absolute, not relative. The build serves two surfaces -- the dashboard from /app/ and the
+// public site from clean URLs at any depth -- and a relative 'data/' would resolve against
+// whichever of them loaded this file.
+const STATIC_DATA = '/data/';
 const cache = new Map();
 
 async function loadJSON(name) {
@@ -25,6 +28,56 @@ async function loadJSON(name) {
     );
   }
   return cache.get(name);
+}
+
+// The fact table is written one file per company, because every company-scoped call needs
+// exactly one of them and the whole table is 2.4 MB. An unfiltered /api/metrics still needs
+// all of them, so that path loads the manifest, pulls the shards in parallel and reassembles
+// the order the SQL would have produced.
+//
+// Reassembling is where the risk is. Each shard is already in the query's order within its
+// own company, but concatenating them is not the global order, so it has to be re-sorted --
+// and a wrong comparator shows up as a quietly mis-paginated table rather than an error.
+// test_static_parity.py shuffles the rows, runs this, and compares the whole id list to the
+// database's own ORDER BY.
+//
+// `ORDER BY f.year DESC, f.observation_id`: SQLite sorts NULLs first ascending, therefore
+// last descending. No row carries a null year today -- the build refuses one without a
+// company id and the data has no null years -- but the comparator states the rule rather
+// than relying on that.
+function orderObservations(rows) {
+  return rows.slice().sort((a, b) => {
+    const left = a.year;
+    const right = b.year;
+    if (left !== right) {
+      if (left === null || left === undefined) return 1;
+      if (right === null || right === undefined) return -1;
+      return right - left;
+    }
+    return a.observation_id < b.observation_id ? -1 : a.observation_id > b.observation_id ? 1 : 0;
+  });
+}
+
+const shardName = (company) => 'observations/' + encodeURIComponent(company) + '.json';
+let everyRow = null;
+
+// Named loadObservations, not observations. Both this file and app.js are classic scripts
+// sharing one global scope, and app.js has held `let observations = []` since long before
+// this adapter existed. A top-level `function observations` here collides with it, and the
+// collision is a SyntaxError that kills app.js outright -- the whole dashboard renders blank
+// on the built site while working fine against the Python backend, which never loads this
+// file. Keep adapter-internal names distinct from app.js's globals.
+async function loadObservations(companyId) {
+  if (companyId) {
+    // An unknown company has no shard; the server answers that query with no rows, not a 404.
+    return loadJSON(shardName(companyId)).catch(() => []);
+  }
+  if (!everyRow) {
+    everyRow = loadJSON('observations/index.json')
+      .then((companies) => Promise.all(companies.map((company) => loadJSON(shardName(company)))))
+      .then((shards) => orderObservations(shards.flat()));
+  }
+  return everyRow;
 }
 
 // The server matches with `LOWER(col) LIKE '%' || q || '%'`, so this has to be LIKE, not
@@ -148,15 +201,21 @@ async function staticApi(path) {
     case '/api/province-index':
       return loadJSON('province-index.json');
     case '/api/metrics':
-      return filterObservations(await loadJSON('observations.json'), params);
-    case '/api/company-metrics':
-      return companyMetrics(await loadJSON('observations.json'), params.get('company_id') || '');
-    case '/api/series':
-      return seriesRows(
-        await loadJSON('observations.json'),
-        params.get('company_id') || '',
-        params.get('metric_id') || '',
-      );
+      // The company filter decides whether one shard answers this or all of them do.
+      return filterObservations(await loadObservations(params.get('company_id')), params);
+    // Both of these are company-scoped by definition, so a missing company id answers empty
+    // without loading anything. The SQL agrees: series() returns [] without querying, and
+    // company-metrics matches company_id='' against no row.
+    case '/api/company-metrics': {
+      const company = params.get('company_id') || '';
+      return company ? companyMetrics(await loadObservations(company), company) : [];
+    }
+    case '/api/series': {
+      const company = params.get('company_id') || '';
+      return company
+        ? seriesRows(await loadObservations(company), company, params.get('metric_id') || '')
+        : [];
+    }
     default:
       throw Error('No pre-rendered data for ' + url.pathname);
   }
@@ -169,5 +228,12 @@ if (typeof window !== 'undefined') {
     STATIC_DATA + 'export/' + encodeURIComponent(table) + '.csv';
 }
 if (typeof module !== 'undefined') {
-  module.exports = { filterObservations, companyMetrics, seriesRows, likeMatches, sameValue };
+  module.exports = {
+    filterObservations,
+    companyMetrics,
+    seriesRows,
+    orderObservations,
+    likeMatches,
+    sameValue,
+  };
 }

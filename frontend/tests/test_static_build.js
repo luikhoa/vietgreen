@@ -4,14 +4,25 @@
 // that a built dist/ answers every call app.js makes, using only files that are actually
 // there. It runs static-api.js with fetch pointed at the build directory, so a missing or
 // misnamed file fails here rather than in a browser on the day of a demo.
+//
+// It also checks the shape of the deployment itself: the dashboard under /app/, the public
+// site's pages at the clean URLs that are shared and indexed, and the fact table present as
+// per-company shards rather than one 2.4 MB file.
 
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
 
-const DIST = path.join(__dirname, '..', '..', 'dist');
+// $DIST overrides the location so the build can be checked wherever it was written. That is
+// not a convenience on this machine: the repository sits in an iCloud Drive folder, and
+// iCloud races the build's `rmtree` by resurrecting just-deleted directories under a " 2"
+// suffix, which leaves a real route without its index.html. Build somewhere outside iCloud
+// and point this at it. Linux CI and the platform build are unaffected.
+const DIST = process.env.DIST
+  ? path.resolve(process.env.DIST)
+  : path.join(__dirname, '..', '..', 'dist');
 if (!fs.existsSync(DIST)) {
-  console.error('dist/ not found. Run: python3 backend/tools/build_static_site.py');
+  console.error('build not found at ' + DIST + '. Run: python3 backend/tools/build_static_site.py');
   process.exit(1);
 }
 
@@ -31,12 +42,39 @@ const api = global.window.STATIC_API;
 (async () => {
   // index.html must load the adapter, or the built site silently calls an API that is not
   // there. The tag is injected by the build, not present in frontend/index.html.
-  const html = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
-  assert.match(html, /<script src="static-api\.js"><\/script>/, 'adapter not injected');
+  const html = fs.readFileSync(path.join(DIST, 'app', 'index.html'), 'utf8');
+  assert.match(html, /<script src="\/app\/static-api\.js"><\/script>/, 'adapter not injected');
+  // Deployed, the dashboard answers at /app/ with trailingSlash:false, so a visitor at /app
+  // resolves relative references against the root. Its assets must be absolute or the page
+  // loads unstyled and scriptless for exactly the people who typed the shorter URL.
+  for (const ref of ['/app/style.css', '/app/icons.js', '/app/overview.js', '/app/app.js']) {
+    assert.ok(html.includes(ref), 'dashboard asset not absolute: ' + ref);
+  }
+  assert.ok(
+    !/(src|href)="(?![/#]|https?:)[^"]+"/.test(html),
+    'no relative asset reference may survive in the built dashboard index',
+  );
   assert.ok(
     html.indexOf('static-api.js') < html.indexOf('app.js'),
     'adapter must load before app.js',
   );
+
+  // The fact table must be sharded, not whole: the single file is what the split removed,
+  // and leaving it behind would mean the deployment still ships 2.4 MB to render one company.
+  assert.ok(
+    !fs.existsSync(path.join(DIST, 'data', 'observations.json')),
+    'observations.json must not survive the split into shards',
+  );
+  const manifest = JSON.parse(
+    fs.readFileSync(path.join(DIST, 'data', 'observations', 'index.json'), 'utf8'),
+  );
+  assert.ok(manifest.length > 1, 'shard manifest names the companies');
+  for (const company of manifest) {
+    assert.ok(
+      fs.existsSync(path.join(DIST, 'data', 'observations', company + '.json')),
+      'shard missing for ' + company,
+    );
+  }
 
   const catalog = await api('/api/catalog');
   assert.ok(catalog.dim_company.length > 0, 'catalog has companies');
@@ -117,10 +155,130 @@ const api = global.window.STATIC_API;
 
   await assert.rejects(() => api('/api/health'), /No pre-rendered data/);
 
+  // Every shard in the manifest belongs to a company the catalog knows, and vice versa:
+  // a company page that loaded a shard nobody wrote would 404 in the browser only.
+  const catalogCompanies = catalog.dim_company.map((c) => c.company_id).sort();
+  assert.deepStrictEqual(
+    manifest.slice().sort(),
+    catalogCompanies.filter((id) => manifest.includes(id)),
+    'shards and catalog companies agree',
+  );
+
+  // home.json is the contract the public front page is rendered from. The budget is the
+  // point of it -- a landing page payload that grows past 10 KB has stopped being one.
+  const homeBytes = fs.statSync(path.join(DIST, 'data', 'home.json')).size;
+  assert.ok(homeBytes < 10240, 'home.json is ' + homeBytes + ' bytes, budget is 10240');
+  const home = JSON.parse(fs.readFileSync(path.join(DIST, 'data', 'home.json'), 'utf8'));
+  assert.strictEqual(
+    home.counts.observations,
+    catalog.summary.observations,
+    'home.json agrees with the catalog on the observation count',
+  );
+  assert.strictEqual(home.counts.companies, catalog.dim_company.length);
+  assert.strictEqual(
+    home.headline.self_declared + home.headline.third_party,
+    home.headline.claims,
+    'every claim is accounted for by a support level',
+  );
+  assert.ok(home.changes.length > 0, 'home.json carries reported changes');
+
+  // The public site is the half a search result or a shared link lands on, so every route
+  // that is linked has to be a real file. A clean URL that 404s is the whole point missed.
+  const routes = [
+    'index.html',
+    '404.html',
+    'sitemap.xml',
+    'robots.txt',
+    'site.css',
+    'site.js',
+    'tokens.css',
+    'check/index.html',
+    'check/labels/index.html',
+    'check/ecolabel/index.html',
+    'check/claims/index.html',
+    'explore/index.html',
+    'explore/companies/index.html',
+    'explore/products/index.html',
+    'explore/metrics/index.html',
+    'explore/provinces/index.html',
+    'explore/downloads/index.html',
+    'method/index.html',
+    'method/provenance/index.html',
+    'method/limits/index.html',
+    'method/quality/index.html',
+    'about/index.html',
+  ];
+  for (const route of routes) {
+    assert.ok(fs.existsSync(path.join(DIST, route)), 'public route missing: ' + route);
+  }
+  for (const company of catalog.dim_company) {
+    const page = path.join(DIST, 'explore', 'companies', company.company_id, 'index.html');
+    assert.ok(fs.existsSync(page), 'company page missing: ' + company.company_id);
+  }
+  for (const product of catalog.dim_product) {
+    const page = path.join(DIST, 'explore', 'products', product.product_id, 'index.html');
+    assert.ok(fs.existsSync(page), 'product page missing: ' + product.product_id);
+  }
+  for (const claim of catalog.fact_product_sustainability_claim) {
+    const page = path.join(DIST, 'check', 'claims', claim.claim_id, 'index.html');
+    assert.ok(fs.existsSync(page), 'claim page missing: ' + claim.claim_id);
+  }
+
+  // Each page has to carry its own title, description and canonical, or the clean URLs buy
+  // nothing: a shared link would preview as whatever the home page says.
+  const home_html = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
+  const company_html = fs.readFileSync(
+    path.join(DIST, 'explore', 'companies', catalog.dim_company[0].company_id, 'index.html'),
+    'utf8',
+  );
+  for (const [name, markup] of [
+    ['home', home_html],
+    ['company', company_html],
+  ]) {
+    assert.match(markup, /<title>[^<]{10,}<\/title>/, name + ' has a title');
+    assert.match(
+      markup,
+      /<meta name="description" content="[^"]{30,}"/,
+      name + ' has a description',
+    );
+    assert.match(
+      markup,
+      /<link rel="canonical" href="https?:\/\/[^"]+"/,
+      name + ' has a canonical',
+    );
+  }
+  assert.notStrictEqual(
+    home_html.match(/<title>([^<]*)<\/title>/)[1],
+    company_html.match(/<title>([^<]*)<\/title>/)[1],
+    'pages must not share one title',
+  );
+  assert.ok(
+    !/<script src="\/site\.js"/.test(home_html),
+    'the home page ships no JavaScript; only /explore loads the search',
+  );
+
+  // Vietnamese names must not be set in the display serif -- those faces have incomplete
+  // diacritic coverage, so the markup tags them for the UI sans and for screen readers.
+  assert.match(company_html, /lang="vi" class="vi"/, 'Vietnamese text is tagged');
+
+  const sitemap = fs.readFileSync(path.join(DIST, 'sitemap.xml'), 'utf8');
+  assert.ok(
+    sitemap.includes('/explore/companies/' + catalog.dim_company[0].company_id),
+    'sitemap lists company pages',
+  );
+  assert.ok(!sitemap.includes('/404'), 'sitemap must not advertise the error page');
+  const robots = fs.readFileSync(path.join(DIST, 'robots.txt'), 'utf8');
+  assert.match(robots, /Disallow: \/app\//, 'the hash-routed dashboard stays out of the index');
+  assert.match(robots, /Sitemap: https?:\/\//, 'robots.txt points at the sitemap');
+
   console.log(
     'PASS: built site answers catalog, metrics paging, per-company insights, ' +
       'company-metrics and ordered series, serves the provincial index separately, ' +
-      'exports resolve, adapter is injected before app.js',
+      'exports resolve, adapter is injected before app.js, the fact table ships as ' +
+      manifest.length +
+      ' shards, home.json is ' +
+      homeBytes +
+      ' bytes, and every public route is a real page with its own metadata',
   );
 })().catch((e) => {
   console.error('FAIL:', e.message);

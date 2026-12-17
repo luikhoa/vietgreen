@@ -9,11 +9,13 @@ A research instrument for sustainability reporting: a dashboard over environment
 ```
 backend/    Python API (stdlib http.server), SQLite/Postgres data layer, and the ingestion pipeline
   server.py, db.py, insights.py
+  tools/      the builders; build_static_site.py + public_site.py produce the deployed site
   pipeline/   source registry, extraction, dbt models, Airflow DAG
   data/       seed CSVs (dimensions, facts, bridges)
   tests/      unit + integration tests; tests/e2e/ needs a running server
 frontend/   static UI served by the backend (no build step)
-  index.html, app.js, overview.js, style.css, brand/, images/
+  index.html, app.js, overview.js, style.css, brand/, images/   the dashboard, deployed at /app/
+  public/     site.css, site.js -- the public site's own assets, deployed at the root
   tests/      JS logic tests + Playwright browser checks (need a running stack)
 docs/       design rationale, UI/UX audit, brand concepts, data provenance notes
 ```
@@ -93,13 +95,32 @@ development stack:
    `Dockerfile`, a `requirements.txt` or a Compose file as evidence of a deployable service,
    and without this it offers `backend/` and `backend/pipeline/` as separate Python apps.
    The file excludes those markers and nothing the build reads; the build imports only
-   `db.py`, `insights.py` and `server.py`, which are pure standard library.
+   `db.py`, `insights.py`, `server.py` and `tools/public_site.py`, which are pure standard
+   library.
 2. **Set Root Directory to the repository root** on the import screen, and leave Framework
    Preset as _Other_ (`vercel.json` already pins `"framework": null`). If Vercel offers a
    subdirectory as the project root, that is the misdetection, not a hint to follow.
 
 No environment variables are required. `DATABASE_URL` is explicitly unset by the build, so
 even if one is configured for another purpose the build still reads `backend/data`.
+
+`vercel.json` also sets, and each one matters:
+
+- **`cleanUrls` and `trailingSlash: false`** — one canonical spelling per route, matching the
+  `<link rel="canonical">` each page carries. Without a single spelling the same page is
+  indexable at two addresses.
+- **A Content-Security-Policy** of `default-src 'self'` with `script-src 'self'`. Nothing is
+  loaded from a CDN, so this costs nothing — but it does mean **no inline event handlers in
+  markup**: `app.js` attaches its Retry listener in JavaScript for exactly this reason. Add an
+  `onclick="…"` attribute and it will silently not fire on the deployed site. `style-src`
+  keeps `'unsafe-inline'` because both surfaces set data-driven bar widths as `style`
+  attributes.
+- **Immutable caching for `/brand/` and `/images/`**, with `/data/` left on
+  `must-revalidate` so a rebuild is picked up immediately.
+
+The build reads `$VERCEL_PROJECT_PRODUCTION_URL` for the absolute URLs in canonical tags and
+`sitemap.xml`, falling back to `$SITE_URL` and then to the default deployment host. **Set a
+custom domain and the tags follow it automatically**; nothing needs editing.
 
 ## Provincial reference data
 
@@ -123,23 +144,64 @@ withdrawn rather than deferred, on methodological grounds —
 
 ## Static deployment
 
-The dashboard also builds to a static site with no server and no database:
+The whole deployment builds to static files with no server and no database:
 
 ```bash
-python3 backend/tools/build_static_site.py   # writes dist/
+python3 backend/tools/build_static_site.py                 # writes dist/
+python3 backend/tools/build_static_site.py --out /tmp/www  # somewhere else
+python3 backend/tools/build_static_site.py --base-url https://example.org
 ```
+
+It produces **two surfaces over one dataset**:
+
+| Surface     | Where   | What it is                                                                                                             |
+| ----------- | ------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Public site | `/`     | Pre-rendered HTML, one directory per route, responsive from phone to desktop. Built by `backend/tools/public_site.py`. |
+| Dashboard   | `/app/` | The existing hash-routed single page, unchanged. Reached from the public site.                                         |
+
+The public site exists because a hash-routed app cannot be a search result or a shared link:
+every route is the same document with the same title. So each public route is written as a
+real file with its own `<title>`, description, canonical URL and content — 74 pages, including
+one per company, per product and per claim — plus `sitemap.xml` and a `robots.txt` that keeps
+`/app/` out of the index. Nothing on the public front page is fetched at runtime; the figures
+are rendered into the HTML from the same query results that produce `data/home.json`.
 
 Every API response is pre-rendered by the same functions that serve it live — the build seeds
 a throwaway SQLite database from `backend/data`, then calls `server.catalog()` and
-`insights.trend_insights()` directly, so there is no second implementation of them. The two
-endpoints that take arbitrary parameters, `/api/metrics` and `/api/company-metrics`, cannot be
-enumerated, so `frontend/static-api.js` computes those in the browser over a pre-rendered
-`observations.json`. That _is_ a second implementation, so
-`backend/tests/test_static_parity.py` runs it against the SQL for 28 queries chosen to probe
-where they could disagree, and fails if a single row differs.
+`insights.trend_insights()` directly, so there is no second implementation of them. The three
+endpoints that take arbitrary parameters, `/api/metrics`, `/api/company-metrics` and
+`/api/series`, cannot be enumerated, so `frontend/static-api.js` computes those in the browser.
+That _is_ a second implementation, so `backend/tests/test_static_parity.py` runs it against the
+SQL for every query shape it enumerates and fails if a single row differs.
 
-`frontend/static-api.js` is injected into the built `index.html` by the build and is absent
-when the backend serves the app, so there is one frontend rather than two.
+The fact table ships as **one file per company** (`data/observations/<company>.json`, with an
+`index.json` manifest) rather than as a single 2.4 MB file. Every company-scoped call needs
+exactly one shard; only an unfiltered `/api/metrics` loads them all, and that path reassembles
+the query's global order in `orderObservations()`. Because that comparator is now the one piece
+of ordering logic the split introduces, the parity suite feeds it both the shard concatenation
+and a seeded shuffle and compares the full id list to the database's own `ORDER BY`.
 
-`vercel.json` points Vercel at that build command. First load is about 26 KB gzipped
-(`catalog.json`); the fact table and per-company insights load only when a page needs them.
+`frontend/static-api.js` is injected into the built `app/index.html` by the build and is absent
+when the backend serves the app, so there is one frontend rather than two. The build also
+rewrites that file's asset references to absolute `/app/…` paths: `vercel.json` sets
+`trailingSlash: false`, so a visitor arriving at `/app` resolves relative URLs against the root.
+
+First load of the public front page is HTML only. The dashboard's first load is about 26 KB
+gzipped (`catalog.json`); a company page then pulls one ~40 KB shard rather than the whole
+table.
+
+**Do not keep this repository inside iCloud Drive.** It used to live under
+`~/Library/Mobile Documents/`, and sync corrupted it twice over: it raced the build's
+`rmtree` by resurrecting just-deleted directories under a `" 2"` suffix, leaving real routes
+without their `index.html`, and it did the same inside `.git`, which cost the repository its
+entire commit history on 2026-12-16. The working copy now lives at `~/seminar/vietgreen-main`.
+
+If you must work from a synced folder anyway, build somewhere outside it and point the
+checker at the result:
+
+```bash
+python3 backend/tools/build_static_site.py --out /tmp/vietgreen-dist
+DIST=/tmp/vietgreen-dist node frontend/tests/test_static_build.js
+```
+
+Linux CI and the platform build are unaffected.

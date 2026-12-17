@@ -65,6 +65,11 @@ COMPANY_METRICS_CASES = ['COM001', 'COM002', 'COM005', 'COM007', 'nope', '']
 # inherit, and a wrong comparator shows up as a reversed chart rather than an error. The
 # pairs below include metric ids that several companies share, which is what proves the
 # company filter is applied and not just the metric one.
+# The fact table is sharded per company for the deployment, so the adapter reassembles the
+# query's global order from pieces. Both inputs below must come back in exactly the order
+# `ORDER BY f.year DESC, f.observation_id` produced.
+ORDER_CASES = ['shards', 'shuffled']
+
 SERIES_CASES = [
     ('COM002', 'total_energy'),
     ('COM002', 'scope_1_ghg'),
@@ -84,7 +89,37 @@ const fs = require('fs');
 const api = require(process.argv[2]);
 const rows = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
 const jobs = JSON.parse(fs.readFileSync(process.argv[4], 'utf8'));
+
+// The fact table ships as one file per company, so the browser never receives it in the
+// query's order -- it receives several ordered pieces and has to put them back together.
+// These two reproduce what it actually holds: the shards concatenated in manifest order,
+// and the same rows in an arbitrary order, so the comparator cannot pass by accident on
+// input that happened to be nearly sorted.
+const shardOrder = () => {
+  const byCompany = new Map();
+  for (const row of rows) {
+    if (!byCompany.has(row.company_id)) byCompany.set(row.company_id, []);
+    byCompany.get(row.company_id).push(row);
+  }
+  return [...byCompany.keys()].sort().flatMap((company) => byCompany.get(company));
+};
+const shuffled = () => {
+  // A seeded LCG, so a failure is reproducible rather than flaky.
+  let seed = 20261216;
+  const next = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const copy = rows.slice();
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(next() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+};
+
 const out = jobs.map((job) => {
+  if (job.kind === 'order') {
+    const input = job.input === 'shards' ? shardOrder() : shuffled();
+    return { ids: api.orderObservations(input).map((r) => r.observation_id) };
+  }
   if (job.kind === 'metrics') {
     const params = new URLSearchParams();
     for (const [k, vs] of Object.entries(job.params)) for (const v of vs) params.append(k, v);
@@ -121,6 +156,7 @@ class StaticParity(unittest.TestCase):
         jobs = [{'kind': 'metrics', 'params': q} for q in QUERIES]
         jobs += [{'kind': 'company', 'company': c} for c in COMPANY_METRICS_CASES]
         jobs += [{'kind': 'series', 'company': c, 'metric': m} for c, m in SERIES_CASES]
+        jobs += [{'kind': 'order', 'input': source} for source in ORDER_CASES]
         scratch = Path(cls.scratch.name)
         (scratch / 'rows.json').write_text(json.dumps(cls.rows, ensure_ascii=False))
         (scratch / 'jobs.json').write_text(json.dumps(jobs, ensure_ascii=False))
@@ -172,6 +208,14 @@ class StaticParity(unittest.TestCase):
             with self.subTest(company=company, metric=metric):
                 self.assertEqual([r['observation_id'] for r in expected], actual['ids'])
         self.assertGreater(exercised, 4, 'series fixtures must hit real rows, not only empties')
+
+    def test_sharded_rows_reassemble_into_the_query_order(self):
+        """The deployment ships the fact table in pieces; order is the adapter's to restore."""
+        expected = [r['observation_id'] for r in self.rows]
+        offset = len(QUERIES) + len(COMPANY_METRICS_CASES) + len(SERIES_CASES)
+        for index, source in enumerate(ORDER_CASES):
+            with self.subTest(input=source):
+                self.assertEqual(expected, self.js[offset + index]['ids'])
 
     def test_company_metrics_agree(self):
         import db

@@ -1187,6 +1187,10 @@ api('/api/catalog')
     route();
   })
   .catch((e) => {
+    // The listener is attached rather than written as an onclick attribute: the deployment
+    // sends a Content-Security-Policy with `script-src 'self'`, which blocks inline handlers,
+    // and a Retry button that does nothing is worse than no Retry button.
     $('#content').innerHTML =
-      `<div class="error"><h2>Could not connect to the data</h2><p>${esc(e.message)}</p><button class="primary" onclick="location.reload()">Retry</button></div>`;
+      `<div class="error"><h2>Could not connect to the data</h2><p>${esc(e.message)}</p><button class="primary" id="retry">Retry</button></div>`;
+    $('#retry').onclick = () => location.reload();
   });
