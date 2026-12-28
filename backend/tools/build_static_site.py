@@ -127,6 +127,7 @@ SCRIPT_INJECTED = '    <script src="/app/static-api.js"></script>\n' + SCRIPT_AN
 # relative URL resolves against the stylesheet, not the document.
 APP_ASSET_REFS = {
     '<link rel="stylesheet" href="style.css" />': '<link rel="stylesheet" href="/app/style.css" />',
+    '<script src="i18n.js"></script>': '<script src="/app/i18n.js"></script>',
     '<script src="icons.js"></script>': '<script src="/app/icons.js"></script>',
     '<script src="overview.js"></script>': '<script src="/app/overview.js"></script>',
     SCRIPT_ANCHOR: '    <script src="/app/app.js"></script>',

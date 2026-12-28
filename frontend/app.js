@@ -36,38 +36,32 @@ const stats = (id) =>
 const products = (id) => D.dim_product.filter((x) => x.company_id === id);
 const claims = (id) => D.fact_product_sustainability_claim.filter((x) => x.product_id === id);
 const verification = (id) => D.fact_product_verification.find((x) => x.product_id === id) || {};
-const metricName = (id) => by('dim_metric', 'metric_id', id).metric_name_vi || id;
-const ACRONYMS = /\b(Ghg|Co2|Co2e|Pdf|Url|Id|Lca|Apt|Sr|Ar)\b/g;
-const displayCode = (v) =>
-  String(v || 'Not reported')
-    .toLowerCase()
-    .replaceAll('_', ' ')
-    .replace(/\b[a-z]/g, (m) => m.toUpperCase())
-    .replace(ACRONYMS, (m) => m.toUpperCase());
+const I18N = window.VG_I18N;
+const tr = (key, vars) => I18N.t(key, vars);
+// Metric labels come from the data, not the catalogue. Vietnamese shows the curated
+// metric_name_vi exactly as published; English shows metric_name_en, which dim_metric marks
+// as an editorial translation. Neither is invented at render time.
+const metricName = (id) => {
+  const row = by('dim_metric', 'metric_id', id);
+  return (
+    (I18N.locale === 'en' ? row.metric_name_en || row.metric_name_vi : row.metric_name_vi) || id
+  );
+};
+// displayCode() used to humanise snake_case at render time. That could only ever produce
+// English -- and produced it from the identifier's spelling, so an unlisted value still came
+// out as English words inside a Vietnamese page. Every enumerated value is now listed per
+// locale in i18n.js; anything unlisted renders as the raw code, which is visibly a code.
+const displayCode = (v, domain) =>
+  v ? I18N.code(domain || 'review_status', v, v) : tr('code.not_reported');
 const displayEvidenceLevel = (v) =>
-  ({
-    NO_PRODUCT_GREEN_EVIDENCE: 'No product-level environmental evidence',
-    TECHNICAL_PRODUCT_ONLY: 'Technical product information only',
-  })[v] || displayCode(v || 'Unclassified');
-const displaySupportLevel = (v) =>
-  ({
-    SELF_DECLARED: "Company's own publication",
-    THIRD_PARTY: 'Independent publication',
-  })[v] || displayCode(v || 'Unclassified');
+  v ? I18N.code('evidence_level', v, v) : tr('code.unclassified');
+const displaySupportLevel = (v) => (v ? I18N.code('support_level', v, v) : tr('code.unclassified'));
 const sources = (id) =>
   D.bridge_product_source
     .filter((x) => x.product_id === id)
     .map((x) => ({ ...by('dim_source', 'source_id', x.source_id), source_role: x.source_role }));
 const sourceCheck = (id) => D.fact_source_check.find((x) => x.source_id === id) || {};
-const displayLinkOutcome = (v) =>
-  ({
-    REACHABLE: 'Link resolves',
-    MOVED_HOST: 'Site moved, same page',
-    MOVED_PATH: 'Cited page no longer at this address',
-    NOT_FOUND: 'Link is dead',
-    SERVER_ERROR: 'Source server erroring',
-    UNREACHABLE: 'Could not reach source',
-  })[v] || displayCode(v || 'Not checked');
+const displayLinkOutcome = (v) => (v ? I18N.code('link_outcome', v, v) : tr('code.not_checked'));
 // A moved or dead citation is a finding; a working one is reassurance, not a badge. Three
 // tones, because the outcomes are three different things: the cited page is still there, it
 // has moved and the citation now points at something else, or there is nothing there at all.
@@ -139,34 +133,42 @@ const options = (rows, key, label, selected, all = 'All') =>
 const icon = (name) =>
   `<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
 const nav = [
-  ['home', 'layout-dashboard', 'Overview'],
-  ['companies', 'building-2', 'Companies'],
-  ['products', 'package-search', 'Products'],
-  ['claims', 'file-search', 'Green Claims'],
-  ['reports', 'files', 'Reports & Sources'],
-  ['provinces', 'map-pin', 'Provincial Context'],
-  ['quality', 'shield-check', 'Data Quality'],
+  ['home', 'layout-dashboard', 'nav.overview'],
+  ['companies', 'building-2', 'nav.companies'],
+  ['products', 'package-search', 'nav.products'],
+  ['claims', 'file-search', 'nav.claims'],
+  ['reports', 'files', 'nav.reports'],
+  ['provinces', 'map-pin', 'nav.provinces'],
+  ['quality', 'shield-check', 'nav.quality'],
 ];
-$('#nav').innerHTML =
-  nav
-    .map(
-      ([id, ico, name]) => `<a href="#${id}" data-nav="${id}">${icon(ico)}<span>${name}</span></a>`,
-    )
-    .join('') +
-  '<div class="nav-caption nav-upcoming">Not in this release</div>' +
-  // docs/SCOPE.md descopes Modules 3 and 6 outright -- "withdrawn rather than deferred",
-  // on methodological grounds. Labelling them "Planned" here would have the interface
-  // contradict a committed decision, so each carries its actual status.
-  [
-    ['Consumption', 'shopping-basket', 'Descoped'],
-    ['Knowledge Graph', 'network', 'Partial'],
-    ['AI Assistant', 'bot', 'Descoped'],
-  ]
-    .map(
-      ([n, ico, status]) =>
-        `<div class="planned" aria-disabled="true">${icon(ico)}<span>${n}</span><small>${status}</small></div>`,
-    )
-    .join('');
+// docs/SCOPE.md descopes Modules 3 and 6 outright -- "withdrawn rather than deferred", on
+// methodological grounds. Labelling them "Planned" would have the interface contradict a
+// committed decision, so each carries its actual status.
+const notShipped = [
+  ['module.consumption', 'shopping-basket', 'label.descoped'],
+  ['module.knowledgeGraph', 'network', 'label.partial'],
+  ['module.aiAssistant', 'bot', 'label.descoped'],
+];
+// Rebuilt on every language change, not written once at load: the sidebar is the most
+// visible chrome on the page and a stale English nav beside Vietnamese content is exactly
+// the mixed-language result the strict rule forbids.
+function renderNav() {
+  $('#nav').innerHTML =
+    nav
+      .map(
+        ([id, ico, key]) =>
+          `<a href="#${id}" data-nav="${id}">${icon(ico)}<span>${esc(tr(key))}</span></a>`,
+      )
+      .join('') +
+    `<div class="nav-caption nav-upcoming">${esc(tr('nav.notInRelease'))}</div>` +
+    notShipped
+      .map(
+        ([key, ico, status]) =>
+          `<div class="planned" aria-disabled="true">${icon(ico)}<span>${esc(tr(key))}</span><small>${esc(tr(status))}</small></div>`,
+      )
+      .join('');
+}
+renderNav();
 $('#menu').innerHTML = icon('menu');
 const menuButton = $('#menu'),
   sidebar = $('#sidebar');
@@ -368,7 +370,7 @@ function companyDetail(id) {
           .filter((x) => x.company_id === id)
           .map(
             (x) =>
-              `<div class="coverage-item"><strong>${esc(displayCode(x.category))}</strong><span>${fmt(x.observations)} observations · ${fmt(x.missing_values)} without numeric values</span></div>`,
+              `<div class="coverage-item"><strong>${esc(displayCode(x.category, 'category'))}</strong><span>${fmt(x.observations)} observations · ${fmt(x.missing_values)} without numeric values</span></div>`,
           )
           .join('') || '<div class="empty">No observations recorded.</div>'
       }</div><div class="note">Last CSV import: ${str(D.imports[0]?.loaded_at)} · Latest automated document capture: ${str(docs[0]?.fetched_at)}. Neither date independently verifies the data.</div></section><section class="card" style="margin-top:22px"><div class="sectiontop"><div><h2>Metric Trends</h2><p>Select a series with the same unit and scope. Values are not aggregated.</p></div></div><div class="toolbar"><select id="trendmetric" aria-label="Select chart metric"></select><select id="trendseries" aria-label="Select chart scope"></select></div><div id="chart"></div><div id="chartnote"></div></section><section class="card" style="margin-top:22px"><div class="sectiontop"><div><h2>Environmental Observations</h2><p>Select a row to view its evidence and original value. Metric names retain the language used in the source dataset.</p></div></div><div class="toolbar"><input id="metricq" placeholder="Search metrics…" aria-label="Search metrics"><select id="metricyear" aria-label="Filter by year">${options(
@@ -421,7 +423,7 @@ async function loadMetrics(id) {
     let res = await api('/api/metrics?' + qs);
     if (token !== requestId || !target.isConnected) return;
     observations = res.rows;
-    target.innerHTML = `<div class="tablewrap"><table><thead><tr><th>Metric</th><th class="num">Year</th><th class="num">Value</th><th>Unit</th><th>Scope</th><th>Review</th></tr></thead><tbody>${res.rows.map((r, i) => `<tr class="metricrow" data-row="${i}" tabindex="0" role="button" aria-label="View evidence for ${esc(r.metric_name_vi)}"><td><strong>${esc(r.metric_name_vi)}</strong><br><small>${esc(r.source_metric_name_vi)}</small></td><td class="num">${esc(String(r.year ?? '—'))}</td><td class="num">${esc(qual(r.value_qualifier))} ${fmt(r.value)}</td><td>${esc(r.unit_code)}</td><td>${str(r.entity)}<br><small>${str(r.boundary)} · ${esc(displayCode(r.measurement_type))}</small></td><td>${tag(displayCode(r.review_status || 'Not reviewed'), reviewTone(r.review_status))}</td></tr>`).join('') || '<tr><td colspan="6">No observation matches these filters.</td></tr>'}</tbody></table></div><div class="paging"><span>${fmt(res.total)} observations · page ${res.page} of ${Math.max(1, Math.ceil(res.total / res.limit))}</span><div><button id="prev" ${page === 1 ? 'disabled' : ''}>Previous</button><button id="next" ${page * res.limit >= res.total ? 'disabled' : ''}>Next</button></div></div>`;
+    target.innerHTML = `<div class="tablewrap"><table><thead><tr><th>Metric</th><th class="num">Year</th><th class="num">Value</th><th>Unit</th><th>Scope</th><th>Review</th></tr></thead><tbody>${res.rows.map((r, i) => `<tr class="metricrow" data-row="${i}" tabindex="0" role="button" aria-label="View evidence for ${esc(r.metric_name_vi)}"><td><strong>${esc(r.metric_name_vi)}</strong><br><small>${esc(r.source_metric_name_vi)}</small></td><td class="num">${esc(String(r.year ?? '—'))}</td><td class="num">${esc(qual(r.value_qualifier))} ${fmt(r.value)}</td><td>${esc(r.unit_code)}</td><td>${str(r.entity)}<br><small>${str(r.boundary)} · ${esc(displayCode(r.measurement_type, 'measurement_type'))}</small></td><td>${tag(displayCode(r.review_status, 'review_status'), reviewTone(r.review_status))}</td></tr>`).join('') || '<tr><td colspan="6">No observation matches these filters.</td></tr>'}</tbody></table></div><div class="paging"><span>${fmt(res.total)} observations · page ${res.page} of ${Math.max(1, Math.ceil(res.total / res.limit))}</span><div><button id="prev" ${page === 1 ? 'disabled' : ''}>Previous</button><button id="next" ${page * res.limit >= res.total ? 'disabled' : ''}>Next</button></div></div>`;
     $('#prev').onclick = () => {
       page--;
       loadMetrics(id);
@@ -468,6 +470,63 @@ function showEvidence(r) {
       )}</dl><div class="note">Report names and page numbers come from the dataset. The source PDFs are not included in this demo.</div>`;
   $('#evidence').showModal();
 }
+// A series is separated by company, metric, entity, boundary, unit and measurement type.
+// Longest group first, so the panel opens on the richest scope rather than an arbitrary one.
+const seriesKey = (r) => JSON.stringify([r.entity, r.boundary, r.unit_id, r.measurement_type]);
+function seriesGroups(rows) {
+  let groups = new Map();
+  rows.forEach((r) => {
+    let k = seriesKey(r);
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(r);
+  });
+  return [...groups.values()].sort((a, b) => b.length - a.length);
+}
+// What the chart is allowed to plot. A year holding more than one observation is not
+// reduced to a single value, a missing or inequality-qualified value is not plotted, and
+// nothing is interpolated. drawChart and densestDefault share it so both agree on the
+// definition of "plottable".
+function chartablePoints(rows) {
+  let byYear = new Map();
+  rows.forEach((r) => {
+    if (!byYear.has(r.year)) byYear.set(r.year, []);
+    byYear.get(r.year).push(r);
+  });
+  return [...byYear]
+    .filter(
+      ([y, rs]) =>
+        y !== null &&
+        rs.length === 1 &&
+        rs[0].value !== null &&
+        rs[0].value_qualifier === 'eq' &&
+        Number.isFinite(Number(rs[0].value)),
+    )
+    .map(([, rs]) => rs[0])
+    .sort((a, b) => a.year - b.year);
+}
+// 481 of this dataset's 1,075 series hold exactly one plottable point, so choosing a default
+// metric by name alone routinely opens the panel on a chart that cannot draw a line at all.
+// Score the plausible defaults by how many points they can actually plot and open on the
+// best one. Bounded to eight metrics, fetched in parallel; on the built site they all come
+// out of one already-loaded company shard.
+const TREND_CANDIDATES = /ghg|emission|energy|electricity|water|waste|fuel|diesel|recycl/i;
+async function densestDefault(id, available) {
+  let candidates = available.filter((x) => TREND_CANDIDATES.test(x.metric_id)).slice(0, 8);
+  if (!candidates.length) return available[0]?.metric_id;
+  let scored = await Promise.all(
+    candidates.map(async (x) => {
+      let rows = await api(
+        '/api/series?' + new URLSearchParams({ company_id: id, metric_id: x.metric_id }),
+      );
+      return {
+        metric_id: x.metric_id,
+        best: Math.max(0, ...seriesGroups(rows).map((g) => chartablePoints(g).length)),
+      };
+    }),
+  );
+  scored.sort((a, b) => b.best - a.best);
+  return scored[0].best > 1 ? scored[0].metric_id : available[0]?.metric_id;
+}
 async function setupTrend(id) {
   let target = $('#trendmetric');
   try {
@@ -476,14 +535,13 @@ async function setupTrend(id) {
     target.innerHTML = available
       .map((x) => `<option value="${esc(x.metric_id)}">${esc(x.metric_name_vi)}</option>`)
       .join('');
-    let preferred = available.find((x) =>
-      /ghg_total|electricity_consumption|water_withdrawal_total|energy_consumption_total/.test(
-        x.metric_id,
-      ),
-    );
     let requested = new URLSearchParams(location.hash.split('?')[1] || '').get('metric');
     if (requested && available.some((x) => x.metric_id === requested)) target.value = requested;
-    else if (preferred) target.value = preferred.metric_id;
+    else {
+      let densest = await densestDefault(id, available);
+      if (!target.isConnected) return;
+      if (densest) target.value = densest;
+    }
     let change = async () => {
       let metric = target.value,
         select = $('#trendseries'),
@@ -492,14 +550,7 @@ async function setupTrend(id) {
         '/api/series?' + new URLSearchParams({ company_id: id, metric_id: metric }),
       );
       if (!target.isConnected || target.value !== metric) return;
-      const key = (r) => JSON.stringify([r.entity, r.boundary, r.unit_id, r.measurement_type]);
-      let groups = new Map();
-      rows.forEach((r) => {
-        let k = key(r);
-        if (!groups.has(k)) groups.set(k, []);
-        groups.get(k).push(r);
-      });
-      let arrays = [...groups.values()].sort((a, b) => b.length - a.length);
+      let arrays = seriesGroups(rows);
       select.innerHTML = arrays
         .map(
           (rs, i) =>
@@ -526,34 +577,40 @@ async function setupTrend(id) {
     if (target.isConnected) $('#chart').innerHTML = `<div class="error">${esc(e.message)}</div>`;
   }
 }
-function drawChart(rows, target) {
-  let byYear = new Map();
-  rows.forEach((r) => {
-    if (!byYear.has(r.year)) byYear.set(r.year, []);
-    byYear.get(r.year).push(r);
+// Gridline labels need their own precision. The shared fmt() caps at three decimals, which
+// collapses an intensity axis spanning 0.0019-0.0805 into four labels that all read "0".
+const axisFormat = (span) =>
+  new Intl.NumberFormat('en-US', {
+    maximumFractionDigits: Math.max(0, Math.min(8, 2 - Math.floor(Math.log10(span || 1)))),
   });
-  let points = [...byYear]
-    .filter(
-      ([y, rs]) =>
-        y !== null &&
-        rs.length === 1 &&
-        rs[0].value !== null &&
-        rs[0].value_qualifier === 'eq' &&
-        Number.isFinite(Number(rs[0].value)),
-    )
-    .map(([y, rs]) => rs[0])
-    .sort((a, b) => a.year - b.year);
+function drawChart(rows, target) {
+  let points = chartablePoints(rows);
   let excluded = rows.length - points.length;
+  let unit = rows[0]?.unit_code;
+  let values = points.map((r) => Number(r.value));
+  let lo = Math.min(...values),
+    hi = Math.max(...values);
+  // Zero-anchored is the honest default, but it flattens a series whose variation is small
+  // beside its magnitude: 103m kWh rising to 108m draws as a straight line. Where that would
+  // happen, truncate the axis and print the origin -- the rule the provincial bars follow.
+  // `hi > lo` matters: a series that never moves (five years all at 100%) has no range to
+  // zoom into, and truncating it produced an invented 100-200 axis under a flat line.
+  let truncated = points.length > 1 && lo > 0 && hi > lo && hi - lo < hi * 0.3;
+  let pad = (hi - lo) * 0.15;
+  let min = truncated ? lo - pad : Math.min(0, lo),
+    max = truncated ? hi + pad : hi;
+  let span = max - min || Math.abs(max) || 1;
+  let axis = axisFormat(span);
   $('#chartnote').innerHTML =
-    `<div class="note">${fmt(points.length)} exact ${points.length === 1 ? 'point' : 'points'} in this series · ${fmt(excluded)} ${excluded === 1 ? 'observation' : 'observations'} omitted (missing, estimated, inequality-qualified, or more than one value in a year). Unit retained: ${str(rows[0]?.unit_code)}. Future targets, if any, remain in the selected measurement type.</div>`;
+    `<div class="note">${fmt(points.length)} exact ${points.length === 1 ? 'point' : 'points'} in this series · ${fmt(excluded)} ${excluded === 1 ? 'observation' : 'observations'} omitted (missing, estimated, inequality-qualified, or more than one value in a year). Unit retained: ${str(unit)}. A break in the line is a year this company published no figure for; the gap is left open rather than interpolated. Future targets, if any, remain in the selected measurement type.</div>` +
+    (truncated
+      ? `<div class="scale-note">The value axis starts at ${esc(axis.format(min))} ${esc(str(unit))}, not zero, so the year-to-year movement is visible.</div>`
+      : '');
   if (!points.length) {
     target.innerHTML =
       '<div class="empty">No unique values qualify for this chart. See the observations table.</div>';
     return;
   }
-  let max = Math.max(...points.map((r) => r.value)),
-    min = Math.min(0, ...points.map((r) => r.value)),
-    span = max - min || 1;
   let firstYear = points[0].year,
     lastYear = points[points.length - 1].year;
   let x = (i) =>
@@ -565,17 +622,43 @@ function drawChart(rows, target) {
   let path = points
     .map((r, i) => `${i && r.year === points[i - 1].year + 1 ? 'L' : 'M'} ${x(i)} ${y(r.value)}`)
     .join(' ');
-  target.innerHTML = `<svg class="chart" viewBox="0 0 750 230" aria-label="Value series ${esc(metricName(points[0].metric_id))}" role="img">${[
-    0, 1, 2, 3,
-  ]
+  // Year over year only where the two years are actually adjacent -- a 2021 figure beside a
+  // 2024 one is not a change over one year, and labelling it as one would invent a trend.
+  let yoy = (i) => {
+    if (!i || points[i].year !== points[i - 1].year + 1) return '';
+    let prev = Number(points[i - 1].value);
+    if (!prev) return '';
+    let pct = ((Number(points[i].value) - prev) / Math.abs(prev)) * 100;
+    return `\n${pct >= 0 ? '+' : ''}${pct.toFixed(1)}% vs ${points[i - 1].year}`;
+  };
+  let tip = (r, i) =>
+    `${r.year}: ${fmt(r.value)}${unit ? ' ' + unit : ''}` +
+    (r.source_page_pdf ? `\nSource: PDF page ${r.source_page_pdf}` : '') +
+    (r.source_page_printed ? ` (printed ${r.source_page_printed})` : '') +
+    yoy(i);
+  let grid = [0, 1, 2, 3]
     .map((i) => {
       let v = min + (span * i) / 3;
-      return `<line x1="65" x2="710" y1="${y(v)}" y2="${y(v)}" stroke="#eaf0e3"/><text x="56" y="${y(v) + 4}" text-anchor="end">${fmt(v)}</text>`;
+      return `<line x1="65" x2="710" y1="${y(v)}" y2="${y(v)}" stroke="#eaf0e3"/><text x="56" y="${y(v) + 4}" text-anchor="end">${esc(axis.format(v))}</text>`;
     })
-    .join(
-      '',
-    )}<path d="${path}" fill="none" stroke="#56825b" stroke-width="2.5"/>${points.map((r, i) => `<circle cx="${x(i)}" cy="${y(r.value)}" r="4" fill="#417a4a"><title>${r.year}: ${fmt(r.value)} ${esc(r.unit_code)}</title></circle><text x="${x(i)}" y="212" text-anchor="middle">${r.year}</text>`).join('')}</svg>`;
+    .join('');
+  // The dots are painted last but must not swallow the pointer: each hover band is a
+  // transparent full-height rect, so the tooltip answers anywhere in the year's column.
+  let bands = points
+    .map(
+      (r, i) =>
+        `<rect x="${x(i) - 16}" y="18" width="32" height="170" fill="transparent"><title>${esc(tip(r, i))}</title></rect>`,
+    )
+    .join('');
+  let marks = points
+    .map(
+      (r, i) =>
+        `<circle cx="${x(i)}" cy="${y(r.value)}" r="4.5" fill="#417a4a" stroke="var(--leaf, #fff)" stroke-width="1.5" pointer-events="none"><title>${esc(tip(r, i))}</title></circle><text x="${x(i)}" y="212" text-anchor="middle">${r.year}</text>`,
+    )
+    .join('');
+  target.innerHTML = `<svg class="chart" viewBox="0 0 750 230" aria-label="Value series ${esc(metricName(points[0].metric_id))}${unit ? ', ' + esc(unit) : ''}" role="img">${grid}${unit ? `<text x="65" y="13" class="chart-unit">${esc(unit)}</text>` : ''}<path d="${path}" fill="none" stroke="#56825b" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${bands}${marks}</svg>`;
 }
+
 function productDetail(id) {
   let p = product(id);
   if (!p.product_id) {
@@ -721,7 +804,7 @@ function reviewSegments() {
     .map((r) => ({
       tone: REVIEW_TONE[r.review_status] || 'quiet',
       count: r.count,
-      label: displayCode(r.review_status),
+      label: displayCode(r.review_status, 'review_status'),
     }));
 }
 function claimSegments() {
@@ -778,7 +861,7 @@ function coverageMatrix() {
   let step = (n) =>
     n === 0 ? 0 : n / peak > 0.5 ? 4 : n / peak > 0.2 ? 3 : n / peak > 0.05 ? 2 : 1;
   return `<div class="tablewrap"><table class="matrix"><thead><tr><th>Company</th>${categories
-    .map((c) => `<th class="num">${esc(displayCode(c))}</th>`)
+    .map((c) => `<th class="num">${esc(displayCode(c, 'category'))}</th>`)
     .join(
       '',
     )}<th class="num">Observations</th><th class="num">Products</th></tr></thead><tbody>${D.dim_company
@@ -789,7 +872,7 @@ function coverageMatrix() {
         .map((cat) => {
           let hit = cell(c.company_id, cat);
           let n = hit ? hit.observations : 0;
-          return `<td class="num cell cell-${step(n)}" title="${esc(c.company_name)} · ${esc(displayCode(cat))}: ${n ? fmt(n) + ' observations' : 'none reported'}">${n ? fmt(n) : '<span class="none">–</span>'}</td>`;
+          return `<td class="num cell cell-${step(n)}" title="${esc(c.company_name)} · ${esc(displayCode(cat, 'category'))}: ${n ? fmt(n) + ' observations' : 'none reported'}">${n ? fmt(n) : '<span class="none">–</span>'}</td>`;
         })
         .join(
           '',
@@ -1127,7 +1210,7 @@ function qualityPage() {
     <section class="overview-section"><div class="overview-section-head"><div><h2>What each observation measures</h2><p>An observation may be an achieved figure, a future target, a design capacity or a reported saving. These are not comparable with one another, so the column that separates them is shown in full.</p></div></div><div class="card">${types
       .map(
         (t) =>
-          `<div class="bar-row"><span>${esc(displayCode(t.measurement_type))}</span><div class="bar-track"><i style="width:${(t.count / Math.max(...types.map((x) => x.count))) * 100}%"></i></div><b>${fmt(t.count)}</b></div>`,
+          `<div class="bar-row"><span>${esc(displayCode(t.measurement_type, 'measurement_type'))}</span><div class="bar-track"><i style="width:${(t.count / Math.max(...types.map((x) => x.count))) * 100}%"></i></div><b>${fmt(t.count)}</b></div>`,
       )
       .join(
         '',
@@ -1181,6 +1264,31 @@ async function route() {
   }
 }
 window.addEventListener('hashchange', route);
+
+// --- language -------------------------------------------------------------------------
+// Resolve the locale before the first render, so nothing is ever painted in one language
+// and swapped to the other. Switching re-renders in place: the dashboard is hash-routed, so
+// the viewer keeps the exact record they were looking at.
+I18N.setLocale(I18N.detect());
+I18N.apply();
+function paintLangButton() {
+  let button = $('#lang');
+  if (!button) return;
+  let other = I18N.locale === 'vi' ? 'en' : 'vi';
+  button.textContent = I18N.STRINGS[other]['lang.' + other];
+  button.setAttribute('lang', other);
+}
+paintLangButton();
+if ($('#lang')) {
+  $('#lang').onclick = () => {
+    I18N.setLocale(I18N.locale === 'vi' ? 'en' : 'vi');
+    I18N.apply();
+    renderNav();
+    paintLangButton();
+    if (D) route();
+  };
+}
+
 api('/api/catalog')
   .then((d) => {
     D = d;
@@ -1191,6 +1299,6 @@ api('/api/catalog')
     // sends a Content-Security-Policy with `script-src 'self'`, which blocks inline handlers,
     // and a Retry button that does nothing is worse than no Retry button.
     $('#content').innerHTML =
-      `<div class="error"><h2>Could not connect to the data</h2><p>${esc(e.message)}</p><button class="primary" id="retry">Retry</button></div>`;
+      `<div class="error"><h2>${esc(tr('error.couldNotConnect'))}</h2><p>${esc(e.message)}</p><button class="primary" id="retry">${esc(tr('action.retry'))}</button></div>`;
     $('#retry').onclick = () => location.reload();
   });

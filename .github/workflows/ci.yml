@@ -90,7 +90,9 @@ jobs:
         run: npx prettier --check .
 
       - name: Frontend tests
-        run: node frontend/tests/test_overview.js
+        run: |
+          node frontend/tests/test_overview.js
+          node frontend/tests/test_i18n.js
 
       # The deployed site is a build of this repo, so build it here. test_static_parity.py
       # (above) proves the JS filters agree with the SQL they replace; this proves a built

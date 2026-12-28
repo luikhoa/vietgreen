@@ -26,6 +26,11 @@ API = '(p) => (window.STATIC_API ? window.STATIC_API(p) : fetch(p).then((r) => r
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch()
     page = browser.new_page(viewport={'width': 1440, 'height': 900})
+    # Pin the locale. Vietnamese is the dashboard's default, and every assertion below names
+    # an English string -- so without this the suite would be testing which language loaded
+    # rather than what the page renders. Set before any document runs, so nothing is painted
+    # in one language and re-rendered in the other.
+    page.add_init_script("try { localStorage.setItem('vietgreen:lang', 'en'); } catch (e) {}")
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.goto(BASE + '/', wait_until='networkidle')
@@ -33,7 +38,7 @@ with sync_playwright() as playwright:
         'heading', name='Published environmental disclosure, traced to source'
     ).wait_for()
     data = page.evaluate(API, '/api/catalog')
-    assert len(data['dim_company']) == 7 and data['summary']['observations'] == 2467
+    assert len(data['dim_company']) == 7 and data['summary']['observations'] == 2751
     if PIPELINE_EXPECTED:
         assert any(
             d['source_id'] == 'SRC001' and d['company_id'] == 'COM005'

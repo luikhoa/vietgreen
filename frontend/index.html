@@ -1,49 +1,60 @@
 <!doctype html>
-<html lang="en">
+<html lang="vi">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>VietGreen · Sustainability intelligence</title>
-    <meta
-      name="description"
-      content="Explore environmental observations and supporting evidence in Vietnam."
-    />
+    <title data-i18n-title="shell.title">VietGreen</title>
+    <meta name="description" data-i18n-content="shell.description" content="" />
     <link rel="icon" href="/brand/icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <a class="skip-link" href="#content">Skip to main content</a>
+    <a class="skip-link" href="#content" data-i18n="nav.skip">Skip to main content</a>
     <aside id="sidebar">
       <a class="brand" href="#home"
         ><img class="brand-logo" src="/brand/logo-light.svg" alt="VietGreen"
       /></a>
-      <p class="brand-sub">Sustainability intelligence</p>
-      <div class="nav-caption">Workspace</div>
-      <nav id="nav" aria-label="Main navigation"></nav>
+      <p class="brand-sub" data-i18n="shell.brandSub"></p>
+      <div class="nav-caption" data-i18n="shell.workspace"></div>
+      <nav id="nav" data-i18n-aria="shell.navLabel"></nav>
       <div class="sidebar-bottom">
-        <b>Research workspace</b>
-        <p>Source-linked data and transparent evidence</p>
-        <small>Vietnam sustainability data</small>
+        <b data-i18n="shell.panelTitle"></b>
+        <p data-i18n="shell.panelBody"></p>
+        <small data-i18n="shell.panelFoot"></small>
       </div>
     </aside>
     <main>
       <header>
-        <button id="menu" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">
+        <button
+          id="menu"
+          data-i18n-aria="nav.openMenu"
+          aria-controls="sidebar"
+          aria-expanded="false"
+        >
           ☰
         </button>
-        <div id="breadcrumb">Workspace / Overview</div>
-        <span class="header-right">Local research workspace</span>
+        <div id="breadcrumb"></div>
+        <div class="header-right">
+          <!-- Route-preserving: the dashboard is hash-routed, so switching language keeps the
+               hash and only re-renders. The choice is stored, so the public site's /vi/ or
+               /en/ prefix and the dashboard agree on the next visit. -->
+          <button id="lang" type="button" class="langswitch" data-i18n-aria="lang.label"></button>
+          <span data-i18n="shell.headerRight"></span>
+        </div>
       </header>
-      <div id="content" tabindex="-1"><div class="loading">Loading VietGreen data…</div></div>
+      <div id="content" tabindex="-1">
+        <div class="loading" data-i18n="shell.loading"></div>
+      </div>
       <footer>
-        VietGreen Research Platform
-        <span>Published information ≠ product life-cycle assessment</span>
+        <span data-i18n="shell.footer"></span>
+        <span data-i18n="shell.footerNote"></span>
       </footer>
     </main>
     <dialog id="evidence" aria-labelledby="evidence-title" closedby="any">
-      <button class="close" type="button" aria-label="Close evidence">×</button>
+      <button class="close" type="button" data-i18n-aria="shell.closeEvidence">×</button>
       <div id="evidence-body"></div>
     </dialog>
+    <script src="i18n.js"></script>
     <script src="icons.js"></script>
     <script src="overview.js"></script>
     <script src="app.js"></script>

@@ -1343,6 +1343,16 @@ dialog::backdrop {
   width: 100%;
   height: 240px;
 }
+/* The unit belongs on the axis, not only in the prose below it: a reader scanning the
+   gridline numbers needs to know what they count without leaving the plot. */
+.chart text.chart-unit {
+  fill: var(--ink-2);
+  font-size: 11px;
+  letter-spacing: 0.01em;
+}
+.chart rect[fill="transparent"] {
+  cursor: crosshair;
+}
 
 .dataset-strip {
   display: grid;
@@ -1825,4 +1835,30 @@ dialog::backdrop {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Language switcher. Named in the language it switches TO, in that language's own words,
+   which is the one label that must not be translated. */
+.langswitch {
+  font: inherit;
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+  background: var(--paper-sunk);
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+.langswitch:hover {
+  color: var(--forest);
+  border-color: var(--rule-strong);
+}
+.langswitch:focus-visible {
+  outline: 2px solid var(--forest);
+  outline-offset: 2px;
+}
+header .header-right {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
 }
