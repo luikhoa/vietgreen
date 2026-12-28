@@ -48,8 +48,8 @@ class Smoke(unittest.TestCase):
         catalog = server.catalog()
         self.assertEqual(len(catalog['dim_company']), 7)
         self.assertEqual(len(catalog['dim_product']), 30)
-        self.assertEqual(catalog['summary']['observations'], 2467)
-        self.assertEqual(sum(row['observations'] for row in catalog['company_categories']), 2467)
+        self.assertEqual(catalog['summary']['observations'], 2751)
+        self.assertEqual(sum(row['observations'] for row in catalog['company_categories']), 2751)
         self.assertEqual(sum(row['missing_values'] for row in catalog['company_categories']), 151)
 
     def test_metric_filters_and_pagination(self):
@@ -72,12 +72,23 @@ class Smoke(unittest.TestCase):
             server.series({'company_id': ['COM005'], 'metric_id': [ms[0]['metric_id']]})
         )
         self.assertTrue(Path(ROOT.parent / 'frontend/images/logos/COM001.png').exists())
-        self.assertTrue(
-            Path(ROOT / 'data/dim_company.csv').read_text().splitlines()[0].endswith('logo_path')
-        )
-        self.assertTrue(
-            Path(ROOT / 'data/dim_product.csv').read_text().splitlines()[0].endswith('image_path')
-        )
+        # Membership, not position: these used to assert the header *ended* with the image
+        # column, which broke the moment provenance columns were appended after it.
+        for table, col in (('dim_company', 'logo_path'), ('dim_product', 'image_path')):
+            header = Path(ROOT / f'data/{table}.csv').read_text().splitlines()[0]
+            self.assertIn(col, header.split(','))
+        # Every path recorded must resolve. 17 product images and one logo were recorded in
+        # the data while absent from the repository; the UI hid them behind a fallback, so a
+        # green suite said nothing was wrong. A blank path is a deliberate "none published"
+        # and stays legal -- a path that points at nothing does not.
+        for table, col in (('dim_company', 'logo_path'), ('dim_product', 'image_path')):
+            with (ROOT / f'data/{table}.csv').open(encoding='utf-8-sig', newline='') as f:
+                missing = [
+                    row[col]
+                    for row in csv.DictReader(f)
+                    if row[col] and not (ROOT.parent / 'frontend' / row[col].lstrip('/')).exists()
+                ]
+            self.assertEqual(missing, [], f'{table}.{col} points at files that do not exist')
 
     def test_bad_reference_prevents_partial_import(self):
         original = db.DATA

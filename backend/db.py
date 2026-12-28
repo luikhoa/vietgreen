@@ -169,16 +169,24 @@ def import_data():
                     d += f' REFERENCES "{target}"("{PK[target]}")'
                 defs.append(d)
             c.execute(f'CREATE TABLE IF NOT EXISTS "{name}" ({", ".join(defs)})')
-            if name in ('dim_company', 'dim_product'):
-                image_col = 'logo_path' if name == 'dim_company' else 'image_path'
-                if pg:
-                    c.execute(f'ALTER TABLE "{name}" ADD COLUMN IF NOT EXISTS "{image_col}" TEXT')
-                else:
-                    present = {
-                        row[1] for row in c.execute(f'PRAGMA table_info("{name}")').fetchall()
-                    }
-                    if image_col not in present:
-                        c.execute(f'ALTER TABLE "{name}" ADD COLUMN "{image_col}" TEXT')
+            # CREATE TABLE IF NOT EXISTS silently keeps an older table's schema, and the
+            # SQLite preview database is a file that outlives any one run
+            # (/tmp/vietgreen-preview.db). So a column added to a CSV exists in `cols` but
+            # not in the table, and the INSERT below fails with "has no column named ...".
+            # This used to be special-cased for logo_path and image_path alone; adding
+            # image provenance columns hit exactly the same trap, so reconcile every
+            # column instead of naming them one at a time.
+            if pg:
+                for col in cols:
+                    c.execute(
+                        f'ALTER TABLE "{name}" ADD COLUMN IF NOT EXISTS'
+                        f' "{col}" {col_type(name, col)}'
+                    )
+            else:
+                present = {row[1] for row in c.execute(f'PRAGMA table_info("{name}")')}
+                for col in cols:
+                    if col not in present:
+                        c.execute(f'ALTER TABLE "{name}" ADD COLUMN "{col}" {col_type(name, col)}')
             fields = ','.join('"' + v + '"' for v in cols)
             placeholders = ','.join(['%s' if pg else '?'] * len(cols))
             updates = ','.join(f'"{v}"=excluded."{v}"' for v in cols if v != PK[name])

@@ -3,6 +3,8 @@ dim_company,company_id,PK,Existing conformed company key,Reused unchanged from t
 dim_company,company_name,,Company display name,Reused unchanged from the environmental model.
 dim_company,industry_id,FK,Company industry,References dim_industry in the environmental model.
 dim_company,is_food_company,,Food-company flag,Reused unchanged.
+dim_company,logo_source_url,,Official URL the company logo was downloaded from,Blank where the logo predates this provenance rule.
+dim_company,logo_retrieved_on,,Date the company logo was downloaded,
 dim_brand,brand_id,PK,Brand surrogate key,Generated deterministically.
 dim_brand,company_id,FK,Owner company,References dim_company.company_id.
 dim_brand,brand_name,,Brand display name,From source brand.
@@ -22,6 +24,8 @@ dim_product,alcohol_abv_pct,,Alcohol by volume (%),Numeric-like attribute; blank
 dim_product,ingredients_materials,,Ingredients/materials text,From source; no inference.
 dim_product,key_specs,,Key product specifications,From source.
 dim_product,record_grain,,Meaning of one product row,Preserved because current source mixes product/SKU/product-line grains.
+dim_product,image_source_url,,Official URL the product photograph was downloaded from,"Provenance for a binary asset, recorded to the same standard as a figure. Blank where no official photograph is published; the path is then blank too and the UI shows ""No photograph held"" rather than a substitute image."
+dim_product,image_retrieved_on,,Date the product photograph was downloaded,"Images are served from this repository, not hot-linked, so this records when the local copy was taken."
 dim_source,source_id,PK,Source key,Unique by source_type + source_title + source_url.
 dim_source,source_type,,Source type,"Official product page, data sheet, article, etc."
 dim_source,source_title,,Source title,From source.
@@ -103,3 +107,4 @@ fact_province_green_index,edition_year,,PGI edition the score comes from,"An edi
 fact_province_green_index,score,,Published component or overall score,"Quoted from VCCI, never recomputed. The published overall is not the sum of the published components (off by up to 0.148 in 2022), so 2023, which publishes no overall, has none here."
 fact_province_green_index,indicator_count,,How many indicators built that component in that edition,Empty for the overall index. Carried on every row so the comparability limit is visible at the point of use.
 fact_province_green_index,source_file,,VCCI appendix workbook the score was read from,"Three editions: 2022, 2023 and 2024 appendix tables."
+dim_metric,metric_name_en,,"English label for the metric, used by the English interface","EDITORIAL, not source-attested: no source document publishes an English name for these metrics, so this column exists only so the English UI can be fully English. The as-published Vietnamese stays in metric_name_vi and in fact_environment_metric.source_metric_name_vi, and the evidence dialog always shows the original. build_seed.py carries it forward and never regenerates it, under the same rule as the curated metric_name_vi. NOTE: this file otherwise documents the product-side model only; the environmental tables are not covered here."

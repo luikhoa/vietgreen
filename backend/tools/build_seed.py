@@ -175,6 +175,11 @@ def build(flat):
     for row in flat:
         grouped[row['metric_id']].append(row)
     existing_name = {row['metric_id']: row['metric_name_vi'] for row in metrics}
+    # metric_name_en is an EDITORIAL translation, not a value any source document
+    # attests. It therefore follows the same rule as the curated metric_name_vi: read
+    # from the committed seed, never derived, never regenerated. A metric that arrives
+    # in a new batch gets an empty cell for a human to fill.
+    existing_name_en = {row['metric_id']: row.get('metric_name_en', '') for row in metrics}
     metrics_out = []
     for metric_id in sorted(grouped):
         rows = grouped[metric_id]
@@ -192,6 +197,7 @@ def build(flat):
             {
                 'metric_id': metric_id,
                 'metric_name_vi': name,
+                'metric_name_en': existing_name_en.get(metric_id, ''),
                 'category': next(iter(categories)),
                 'default_unit_id': unit_id[single] if single else '',
                 'name_variant_count': str(len(names)),

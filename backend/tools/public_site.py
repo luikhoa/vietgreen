@@ -2,7 +2,7 @@
 """Render the public site: real HTML at clean URLs, one file per route.
 
 This is the surface a link or a search result lands on. The dashboard in ``frontend/`` is a
-hash-routed single page -- excellent for exploring 2,467 observations, useless as a search
+hash-routed single page -- excellent for exploring 2,751 observations, useless as a search
 result, because every route is the same document and the same title. So the public site is
 pre-rendered here: one directory per route, each with a complete ``index.html`` carrying its
 own title, description, canonical URL and content. No client-side routing, no data fetch on

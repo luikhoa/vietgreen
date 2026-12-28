@@ -2,10 +2,12 @@
 UNIT045,%,%
 UNIT001,GJ,GJ
 UNIT002,GJ/hL_beer,GJ/hL_beer
+UNIT053,GJ/product_unit,GJ/product_unit
 UNIT046,GJ/self_transporting_tonne_product,GJ/self_transporting_tonne_product
 UNIT003,GJ/tonne_milk_product,GJ/tonne_milk_product
 UNIT039,GJ/tonne_product,GJ/tonne_product
 UNIT004,GJ/tonne_sugar_product,GJ/tonne_sugar_product
+UNIT054,ML,ML
 UNIT005,bottle,bottle
 UNIT006,carton,carton
 UNIT007,hL_beer,hL_beer
@@ -22,6 +24,7 @@ UNIT050,kg/self_transporting_tonne_product,kg/self_transporting_tonne_product
 UNIT012,kg/tonne_product,kg/tonne_product
 UNIT013,kgCFC11e,kgCFC11e
 UNIT051,kgCO2e/liter_milk,kgCO2e/liter_milk
+UNIT055,kgCO2e/product_unit,kgCO2e/product_unit
 UNIT014,liter,liter
 UNIT015,m3,m3
 UNIT016,m3/day,m3/day
