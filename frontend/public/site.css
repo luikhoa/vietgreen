@@ -8,11 +8,14 @@
  * and widened at a breakpoint, never the other way round -- a desktop-first sheet degraded to
  * a phone is how the dashboard's rail ended up needing three breakpoints to hide.
  *
- * One typographic rule is load-bearing. The oldstyle serifs in --font-display have incomplete
- * Vietnamese diacritic coverage, and every metric, product and province name in this dataset
- * is Vietnamese. So Vietnamese text is set in --font-ui via .vi and never in the display
- * serif; the serif carries English voice only. The markup pairs .vi with lang="vi", which is
- * what a screen reader needs regardless.
+ * One typographic rule used to be load-bearing here and is now satisfied by construction.
+ * --font-display was a stack of oldstyle serifs with incomplete Vietnamese diacritic
+ * coverage, and every metric, product and province name in this dataset is Vietnamese -- so
+ * Vietnamese had to be diverted into --font-ui via .vi, which left the primary language
+ * without the face that carried the product's voice. The serif role is now gone: one
+ * Vietnamese-capable family sets both languages identically. The .vi hook and its lang="vi"
+ * pairing stay, because a screen reader needs the language attribute regardless, and because
+ * hyphenation and line-breaking still read it.
  */
 @import url("/tokens.css");
 
@@ -31,8 +34,8 @@ html {
 
 body {
   margin: 0;
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--surface-0);
+  color: var(--ink-1);
   font-family: var(--font-ui);
   /* 16px on a phone, not the dashboard's 15px: this is read at arm's length, not leaned into. */
   font-size: 16px;
@@ -53,7 +56,7 @@ body {
 h1,
 h2,
 h3 {
-  font-family: var(--font-display);
+  font-family: var(--font-ui);
   font-weight: 600;
   line-height: 1.15;
   letter-spacing: -0.01em;
@@ -78,12 +81,12 @@ p {
 }
 
 a {
-  color: var(--forest);
+  color: var(--accent);
   text-underline-offset: 3px;
 }
 
 a:hover {
-  color: var(--moss);
+  color: var(--accent);
 }
 
 :focus-visible {
@@ -114,10 +117,10 @@ img {
   left: var(--s-3);
   top: var(--s-3);
   z-index: 10;
-  background: var(--leaf);
+  background: var(--surface-1);
   padding: var(--s-2) var(--s-4);
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-dialog);
 }
 
 /* The one container. Everything on every page sits inside this measure. */
@@ -145,9 +148,9 @@ main {
   position: sticky;
   top: 0;
   z-index: 5;
-  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  background: color-mix(in srgb, var(--surface-0) 92%, transparent);
   backdrop-filter: blur(8px);
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .masthead-in {
@@ -190,6 +193,9 @@ main {
 
 .mainnav a {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   padding: var(--s-2) var(--s-3);
   border-radius: var(--radius);
   color: var(--ink-2);
@@ -200,19 +206,19 @@ main {
 }
 
 .mainnav a:hover {
-  background: var(--paper-sunk);
-  color: var(--ink);
+  background: var(--surface-2);
+  color: var(--ink-1);
 }
 
 .mainnav a[aria-current="page"] {
-  background: var(--paper-green);
-  color: var(--forest-deep);
+  background: var(--surface-3);
+  color: var(--surface-rail);
   font-weight: 600;
 }
 
 .dashlink {
   padding: var(--s-2) var(--s-3);
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius);
   font-size: var(--t-sm);
   font-weight: 500;
@@ -221,8 +227,8 @@ main {
 }
 
 .dashlink:hover {
-  border-color: var(--forest);
-  background: var(--leaf);
+  border-color: var(--accent);
+  background: var(--surface-1);
 }
 
 @media (min-width: 860px) {
@@ -250,9 +256,16 @@ main {
 }
 
 /* ---------------------------------------------------------------- hero */
+/* Hero A (OD-B). Single column, full measure.
+ *
+ * The two-column hero left a 299px void between a 524px lead and a 297px card at 1440 --
+ * 27% of its own width -- because the lead was capped near 46ch while the grid reserved a
+ * wide gutter for a card that had nothing to do with the headline. One column removes the
+ * void outright, lets the headline run at display size, and puts the coverage figures
+ * where the eye already is instead of parked in a sidebar. */
 .hero {
-  background: var(--paper-green);
-  border-bottom: 1px solid var(--rule);
+  background: var(--surface-3);
+  border-bottom: 1px solid var(--border-subtle);
   padding-block: var(--s-6);
   margin-top: calc(-1 * var(--s-6));
   margin-bottom: var(--s-7);
@@ -260,54 +273,153 @@ main {
 
 .hero-in {
   display: grid;
-  gap: var(--s-6);
+  gap: var(--s-4);
 }
 
-.hero-lead {
-  max-width: 34ch;
-}
-
-.hero-eyebrow {
-  font-family: var(--font-ui);
-  font-size: var(--t-xs);
+.hero-ident {
+  margin: 0;
+  font-size: var(--t-sm);
   font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--moss);
-  margin-bottom: var(--s-3);
+  letter-spacing: 0.04em;
+  color: var(--ink-2);
 }
 
 .hero h1 {
-  font-size: clamp(2rem, 1.3rem + 3.4vw, 3.2rem);
-  margin-bottom: var(--s-4);
+  max-width: 24ch;
+  margin: 0;
 }
 
 .hero-sub {
-  max-width: 100%;
+  max-width: 62ch;
+  margin: 0;
   font-size: var(--t-md);
   color: var(--ink-2);
 }
 
-.hero-sub code {
-  font-size: 0.9em;
-  background: var(--leaf);
-  border: 1px solid var(--rule);
-  border-radius: 3px;
-  padding: 1px 5px;
+/* The dataset's size, in the hero rather than two screens down. Six cells, figure above
+   label, on one rule-bounded row -- the same reading the dashboard's coverage summary
+   gives, so the two surfaces agree on what "how big is this" looks like. */
+.hero-coverage {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-4);
+  margin: var(--s-2) 0 0;
+  padding: var(--s-5) 0;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.hero-coverage > div {
+  min-width: 0;
+}
+
+.hero-coverage dd {
+  margin: 0;
+  font-family: var(--font-figure);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--t-2xl);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ink-1);
+}
+
+.hero-coverage dt {
+  margin-top: var(--s-1);
+  font-size: var(--t-sm);
+  line-height: var(--lh-tight);
+  color: var(--ink-2);
+}
+
+.hero-dateline {
+  margin: 0;
+  font-size: var(--t-sm);
+  color: var(--ink-3);
 }
 
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--s-3);
-  margin-bottom: var(--s-4);
+  margin: var(--s-2) 0 0;
 }
 
-.hero-meta {
-  font-family: var(--font-figure);
-  font-size: var(--t-xs);
-  color: var(--ink-3);
+.hero-refusals {
+  max-width: 62ch;
   margin: 0;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+/* The finding, out of the hero and into a section of its own. Two columns where there is
+   room: the argument on the left, the three measurements it rests on at the right. */
+.finding-block {
+  margin-bottom: var(--s-7);
+}
+
+.finding-head {
+  max-width: 28ch;
+  margin: 0 0 var(--s-5);
+  font-size: var(--t-2xl);
+  font-weight: 600;
+  line-height: var(--lh-tight);
+  letter-spacing: -0.01em;
+  color: var(--ink-1);
+}
+
+.finding-body {
+  display: grid;
+  gap: var(--s-6);
+}
+
+.finding-body > div > p {
+  max-width: 68ch;
+}
+
+.finding-figures {
+  align-self: start;
+  padding: var(--s-5);
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+}
+
+.finding-figures > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--s-1);
+  padding-block: var(--s-3);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.finding-figures > div:first-child {
+  padding-top: 0;
+}
+
+.finding-figures dd {
+  margin: 0;
+  font-family: var(--font-figure);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--t-xl);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ink-1);
+}
+
+.finding-figures .is-finding dd {
+  color: var(--accent);
+}
+
+.finding-figures dt {
+  font-size: var(--t-sm);
+  line-height: var(--lh-tight);
+  color: var(--ink-2);
+}
+
+@media (min-width: 760px) {
+  .hero-coverage {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
 }
 
 @media (min-width: 860px) {
@@ -315,103 +427,17 @@ main {
     padding-block: var(--s-8);
   }
 
-  /* Wider than the phone value, not narrower. The previous 24ch here was below the 34ch
-   * mobile default, so the headline broke across seven lines on the widest screens while
-   * the sub-paragraph beside it ran to 62ch -- the one that looked wrong was the one that
-   * had no override. The headline is the longest line the hero has to set, so it governs. */
-  .hero-lead {
-    max-width: 54ch;
+  .hero h1 {
+    max-width: 22ch;
   }
 
-  .hero-sub,
-  .hero-actions,
-  .hero-meta {
-    max-width: 62ch;
-  }
-}
-
-/* Two columns once there is room for the card without squeezing the headline below about
- * 40ch. Below this the grid stays single-column and the card stacks under the lead. */
-@media (min-width: 900px) {
-  .hero-in {
-    grid-template-columns: minmax(0, 1.45fr) minmax(16rem, 0.55fr);
+  .finding-body {
+    grid-template-columns: minmax(0, 1.6fr) minmax(16rem, 0.75fr);
     gap: var(--s-7);
-    align-items: center;
-  }
-
-  .hero-lead {
-    max-width: 46ch;
-  }
-
-  .hero-sub,
-  .hero-actions,
-  .hero-meta {
-    max-width: 100%;
   }
 }
 
-@media (min-width: 1200px) {
-  .hero-lead {
-    max-width: 52ch;
-  }
-}
-
-/* ---------------------------------------------------------------- hero summary card */
-.hero-card {
-  align-self: start;
-  padding: var(--s-5);
-  background: var(--leaf);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius);
-}
-
-.hero-card-h {
-  font-family: var(--font-ui);
-  font-size: var(--t-xs);
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-  margin: 0 0 var(--s-3);
-}
-
-.hero-stats {
-  margin: 0;
-}
-
-.hero-stat {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--s-4);
-  padding: var(--s-3) 0;
-  border-bottom: 1px solid var(--rule);
-}
-
-.hero-stat:last-of-type {
-  border-bottom: 0;
-}
-
-.hero-stat dt {
-  font-size: var(--t-sm);
-  color: var(--ink-2);
-}
-
-.hero-stat dd {
-  margin: 0;
-  font-family: var(--font-figure);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--t-md);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-/* The zero is the finding, so it is the one figure allowed to shout. */
-.hero-stat.is-finding dd {
-  color: var(--forest);
-  font-size: var(--t-lg);
-}
-
+/* --------------------------------------------------------------- measurement notes */
 .hero-card-note {
   margin: var(--s-4) 0 0;
   font-size: var(--t-xs);
@@ -424,32 +450,32 @@ main {
   display: inline-block;
   padding: var(--s-3) var(--s-5);
   border-radius: var(--radius);
-  background: var(--forest);
-  color: var(--brand-ivory);
+  background: var(--accent);
+  color: var(--on-accent);
   font-weight: 600;
   font-size: var(--t-base);
   text-decoration: none;
-  border: 1px solid var(--forest);
+  border: 1px solid var(--accent);
   /* 44px of tappable height before padding maths -- this is the phone's primary action. */
   min-height: 44px;
   line-height: 1.3;
 }
 
 .btn:hover {
-  background: var(--forest-deep);
-  color: var(--brand-ivory);
+  background: var(--surface-rail);
+  color: var(--on-accent);
 }
 
 .btn-ghost {
   background: transparent;
-  color: var(--forest);
-  border-color: var(--rule-strong);
+  color: var(--accent);
+  border-color: var(--border-strong);
 }
 
 .btn-ghost:hover {
-  background: var(--leaf);
-  color: var(--forest-deep);
-  border-color: var(--forest);
+  background: var(--surface-1);
+  color: var(--surface-rail);
+  border-color: var(--accent);
 }
 
 .more {
@@ -462,14 +488,29 @@ main {
 /* ---------------------------------------------------------------- sections and cards */
 .section-h {
   font-family: var(--font-ui);
-  font-size: var(--t-xs);
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-  padding-bottom: var(--s-2);
-  border-bottom: 1px solid var(--rule);
+  font-size: var(--t-lg);
+  font-weight: 600;
+  line-height: var(--lh-tight);
+  letter-spacing: -0.01em;
+  color: var(--ink-1);
+  padding-bottom: var(--s-3);
+  border-bottom: 1px solid var(--border-strong);
   margin-bottom: var(--s-5);
+}
+
+@media (min-width: 860px) {
+  .section-h {
+    font-size: var(--t-xl);
+  }
+}
+
+/* What this is, above the finding it reports. */
+.hero-ident {
+  margin: 0 0 var(--s-2);
+  font-size: var(--t-sm);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--ink-2);
 }
 
 .doors-wrap {
@@ -494,8 +535,8 @@ main {
   flex-direction: column;
   gap: var(--s-2);
   padding: var(--pad-card);
-  background: var(--leaf);
-  border: 1px solid var(--rule);
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   text-decoration: none;
   color: inherit;
@@ -505,7 +546,7 @@ main {
 }
 
 .card:hover {
-  border-color: var(--moss);
+  border-color: var(--accent);
   transform: translateY(-2px);
   color: inherit;
 }
@@ -526,15 +567,14 @@ main {
   font-family: var(--font-ui);
   font-size: var(--t-xs);
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
   color: var(--ink-3);
 }
 
 .card-go {
   font-size: var(--t-sm);
   font-weight: 600;
-  color: var(--forest);
+  color: var(--accent);
   margin-top: var(--s-2);
 }
 
@@ -543,8 +583,8 @@ main {
 }
 
 .panel {
-  background: var(--leaf);
-  border: 1px solid var(--rule);
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   padding: var(--pad-card);
   margin-bottom: var(--s-5);
@@ -567,6 +607,71 @@ main {
   font-size: var(--t-sm);
 }
 
+/* ---------------------------------------------------------------- index and limits */
+/* Every public surface with the count behind it. A list, not a card grid: ten destinations
+   as ten cards is a wall, and the reader is scanning for one word. */
+.routelist {
+  list-style: none;
+  margin: 0 0 var(--s-5);
+  padding: 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.routelist li {
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.routelist a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-4);
+  min-height: 44px;
+  padding: var(--s-3) 0;
+  color: var(--ink-1);
+  text-decoration: none;
+}
+
+.routelist a:hover span,
+.routelist a:focus-visible span {
+  text-decoration: underline;
+}
+
+.routelist span {
+  font-weight: 600;
+}
+
+.routelist small {
+  font-family: var(--font-figure);
+  font-size: var(--t-xs);
+  color: var(--ink-3);
+}
+
+/* The refusals, stated as content. Each item leads with the question it answers no to, so
+   the list can be skimmed by the thing a reader came hoping to find out. */
+.limits {
+  list-style: none;
+  margin: 0 0 var(--s-4);
+  padding: 0;
+  display: grid;
+  gap: var(--s-4);
+}
+
+.limits li {
+  max-width: 68ch;
+  padding-left: var(--s-4);
+  border-left: 2px solid var(--border-strong);
+  font-size: var(--t-sm);
+  line-height: var(--lh-body);
+  color: var(--ink-2);
+}
+
+.limits b {
+  display: block;
+  color: var(--ink-1);
+}
+
 /* ---------------------------------------------------------------- figures and absence */
 .stats {
   display: grid;
@@ -582,8 +687,8 @@ main {
 }
 
 .stat {
-  background: var(--leaf);
-  border: 1px solid var(--rule);
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius);
   padding: var(--s-4);
 }
@@ -595,7 +700,7 @@ main {
   font-size: var(--t-xl);
   font-weight: 600;
   line-height: 1.1;
-  color: var(--forest-deep);
+  color: var(--surface-rail);
 }
 
 .stat span {
@@ -617,18 +722,18 @@ main {
 .absence {
   background: repeating-linear-gradient(
     135deg,
-    var(--paper-sunk),
-    var(--paper-sunk) 6px,
-    var(--leaf) 6px,
-    var(--leaf) 12px
+    var(--surface-2),
+    var(--surface-2) 6px,
+    var(--surface-1) 6px,
+    var(--surface-1) 12px
   );
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--border-strong);
   border-left: 3px solid var(--quiet);
   border-radius: var(--radius);
   padding: var(--s-4);
   margin-bottom: var(--s-5);
   font-size: var(--t-base);
-  color: var(--ink);
+  color: var(--ink-1);
 }
 
 .absence strong {
@@ -637,7 +742,7 @@ main {
 }
 
 .note {
-  border-left: 3px solid var(--rule-strong);
+  border-left: 3px solid var(--border-strong);
   padding-left: var(--s-4);
   margin-bottom: var(--s-5);
   font-size: var(--t-sm);
@@ -680,7 +785,7 @@ main {
 
 /* ---------------------------------------------------------------- the ledger */
 .ledger {
-  border-top: 1px solid var(--rule);
+  border-top: 1px solid var(--border-subtle);
   margin-bottom: var(--s-5);
 }
 
@@ -689,15 +794,14 @@ main {
   flex-direction: column;
   gap: var(--s-3);
   padding: var(--s-5) 0;
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .finding-company {
   font-family: var(--font-ui);
   font-size: var(--t-xs);
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
   color: var(--ink-3);
   margin: 0 0 var(--s-1);
 }
@@ -713,21 +817,29 @@ main {
   font-size: var(--t-base);
 }
 
+/* Direction, not judgement.
+ *
+ * A decrease was green and an increase amber, two paragraphs above a note saying "a
+ * decrease is not automatically an improvement". Colour is the channel a reader takes in
+ * before any prose, so the page was contradicting itself: a fall in renewable share would
+ * have been painted as good news. The arrow and the sign carry the direction; the ink
+ * stays the same whichever way it points. */
+@media (min-width: 860px) {
+  .ledger {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--s-6);
+  }
+  .ledger .finding {
+    border-bottom: 1px solid var(--border-subtle);
+  }
+}
+
 .delta {
   font-weight: 650;
   padding-left: var(--s-2);
-}
-
-.delta.down {
-  color: var(--ok);
-}
-
-.delta.up {
-  color: var(--caution);
-}
-
-.delta.flat {
-  color: var(--quiet);
+  color: var(--ink-1);
+  white-space: nowrap;
 }
 
 .finding-scope,
@@ -743,13 +855,13 @@ main {
   font-weight: 600;
   text-decoration: none;
   padding: var(--s-2) var(--s-3);
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius);
 }
 
 .finding-go:hover {
-  border-color: var(--forest);
-  background: var(--leaf);
+  border-color: var(--accent);
+  background: var(--surface-1);
 }
 
 @media (min-width: 760px) {
@@ -773,10 +885,10 @@ main {
 /* Wide content scrolls inside its own box. The page body never scrolls sideways. */
 .table-wrap {
   overflow-x: auto;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius);
   margin-bottom: var(--s-4);
-  background: var(--leaf);
+  background: var(--surface-1);
 }
 
 table {
@@ -796,18 +908,17 @@ th,
 td {
   text-align: left;
   padding: var(--s-3);
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px solid var(--border-subtle);
   vertical-align: top;
 }
 
 thead th {
   position: sticky;
   top: 0;
-  background: var(--paper-sunk);
+  background: var(--surface-2);
   font-size: var(--t-xs);
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
   color: var(--ink-2);
   white-space: nowrap;
 }
@@ -818,7 +929,7 @@ tbody tr:last-child td {
 }
 
 tbody tr:hover {
-  background: var(--paper-sunk);
+  background: var(--surface-2);
 }
 
 th.num,
@@ -858,7 +969,7 @@ td.brk {
   height: 8px;
   border-radius: 999px;
   background: var(--brand-lime);
-  border: 1px solid var(--moss);
+  border: 1px solid var(--accent);
 }
 
 /* ---------------------------------------------------------------- lists */
@@ -871,7 +982,7 @@ td.brk {
 
 .linklist li {
   padding: var(--s-3) 0;
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .linklist li:last-child {
@@ -902,7 +1013,7 @@ td.brk {
   counter-increment: step;
   position: relative;
   padding: 0 0 var(--s-5) var(--s-7);
-  border-left: 1px solid var(--rule);
+  border-left: 1px solid var(--border-subtle);
   margin-left: var(--s-3);
 }
 
@@ -916,9 +1027,9 @@ td.brk {
   display: grid;
   place-items: center;
   border-radius: 999px;
-  background: var(--paper-green);
-  border: 1px solid var(--moss);
-  color: var(--forest-deep);
+  background: var(--surface-3);
+  border: 1px solid var(--accent);
+  color: var(--surface-rail);
   font-family: var(--font-figure);
   font-size: var(--t-sm);
   font-weight: 600;
@@ -963,11 +1074,11 @@ td.brk {
 .claim-text {
   margin: 0 0 var(--s-4);
   padding: var(--s-5);
-  background: var(--leaf);
-  border: 1px solid var(--rule);
-  border-left: 3px solid var(--moss);
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--accent);
   border-radius: var(--radius);
-  font-family: var(--font-display);
+  font-family: var(--font-ui);
   font-size: var(--t-lg);
   line-height: 1.4;
 }
@@ -999,8 +1110,8 @@ td.brk {
   max-width: 300px;
   aspect-ratio: 1;
   object-fit: contain;
-  background: var(--leaf);
-  border: 1px solid var(--rule);
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   padding: var(--s-4);
 }
@@ -1011,19 +1122,19 @@ td.brk {
   place-items: center;
   background: repeating-linear-gradient(
     135deg,
-    var(--paper-sunk),
-    var(--paper-sunk) 6px,
-    var(--leaf) 6px,
-    var(--leaf) 12px
+    var(--surface-2),
+    var(--surface-2) 6px,
+    var(--surface-1) 6px,
+    var(--surface-1) 12px
   );
   border-style: dashed;
-  border-color: var(--rule-strong);
+  border-color: var(--border-strong);
 }
 
 .shot-empty span {
   font-size: var(--t-sm);
   color: var(--ink-3);
-  background: var(--leaf);
+  background: var(--surface-1);
   padding: var(--s-2) var(--s-3);
   border-radius: var(--radius);
 }
@@ -1040,8 +1151,7 @@ td.brk {
   color: var(--ink-3);
   font-size: var(--t-xs);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0.02em;
   padding-top: 2px;
 }
 
@@ -1057,9 +1167,8 @@ td.brk {
 .metric-group h2 {
   font-family: var(--font-ui);
   font-size: var(--t-md);
-  text-transform: capitalize;
   padding-bottom: var(--s-2);
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .metric-group .count {
@@ -1086,15 +1195,15 @@ td.brk {
 
 .metric-list li {
   padding: var(--s-2) var(--s-3);
-  background: var(--leaf);
-  border: 1px solid var(--rule);
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius);
   font-size: var(--t-sm);
 }
 
 .metric-list li:target {
-  border-color: var(--moss);
-  background: var(--paper-green);
+  border-color: var(--accent);
+  background: var(--surface-3);
 }
 
 .metric-list small {
@@ -1104,7 +1213,9 @@ td.brk {
   color: var(--ink-3);
 }
 
-/* Vietnamese never gets the display serif -- see the file header. */
+/* Kept as a styling hook, paired with lang="vi" in the markup. The declaration is now
+ * redundant -- --font-ui is the only text face -- but the class and the language attribute
+ * remain load-bearing for screen readers, hyphenation and line-breaking. */
 .vi {
   font-family: var(--font-ui);
 }
@@ -1128,20 +1239,20 @@ td.brk {
   padding: var(--s-3) var(--s-4);
   font: inherit;
   font-size: var(--t-md);
-  color: var(--ink);
-  background: var(--leaf);
-  border: 1px solid var(--rule-strong);
+  color: var(--ink-1);
+  background: var(--surface-1);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius);
 }
 
 .search input:focus-visible {
-  border-color: var(--forest);
+  border-color: var(--accent);
 }
 
 .results:not(:empty) {
   margin-top: var(--s-2);
-  background: var(--leaf);
-  border: 1px solid var(--rule);
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius);
   overflow: hidden;
 }
@@ -1152,7 +1263,7 @@ td.brk {
   align-items: baseline;
   gap: var(--s-2);
   padding: var(--s-3) var(--s-4);
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px solid var(--border-subtle);
   text-decoration: none;
   color: inherit;
 }
@@ -1163,15 +1274,14 @@ td.brk {
 
 .results a:hover,
 .results a:focus-visible {
-  background: var(--paper-green);
+  background: var(--surface-3);
 }
 
 .results .r-type {
   font-size: var(--t-xs);
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--moss);
+  letter-spacing: 0.02em;
+  color: var(--accent);
   flex: none;
 }
 
@@ -1195,8 +1305,8 @@ td.brk {
 .cite {
   margin: 0;
   padding: var(--s-4);
-  background: var(--paper-sunk);
-  border: 1px solid var(--rule);
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius);
   overflow-x: auto;
   font-size: var(--t-xs);
@@ -1206,7 +1316,7 @@ td.brk {
 
 /* ---------------------------------------------------------------- footer */
 .siteft {
-  background: var(--forest-deep);
+  background: var(--surface-rail);
   color: var(--rail-text);
   padding-block: var(--s-6);
   margin-top: var(--s-8);

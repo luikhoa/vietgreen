@@ -23,14 +23,48 @@ const assetPath = (v) => {
   const p = String(v).trim();
   return /^\/images\/(logos|products)\/[A-Za-z0-9._/-]+$/.test(p) && !p.includes('..') ? p : '';
 };
-// 17 of the 30 products carry an image_path whose file is not in the repository, so the
-// onerror fallback is the common case rather than the edge case and has to read as a
-// deliberate "none held" rather than a broken image.
+// Of the 30 products, 13 carry an image_path and the other 17 carry none at all -- so the
+// common case is the no-src branch below, which renders the "none held" frame directly and
+// never emits an <img>. The error path is defence for a path that resolves to a missing file.
+//
+// No inline onerror. The deployment sends `script-src 'self'`, so an inline event handler
+// attribute never executes there -- measured: it logs "Executing inline event handler
+// violates ... 'script-src'" and the fallback silently stays hidden, leaving a broken image
+// exactly where the design promises a typeset absence. The handler lives in JS instead; see
+// revealImageFallback() below.
 const imageOrInitial = (path, label, kind = 'logo', fallback = '') => {
   const src = assetPath(path);
   const stand = fallback ? esc(fallback) : esc(String(label || '?').slice(0, 1));
-  return `<div class="${kind}-frame">${src ? `<img src="${esc(src)}" alt="${esc(label)}" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false">` : ''}<span ${src ? 'hidden' : ''}>${stand}</span></div>`;
+  return `<div class="${kind}-frame">${src ? `<img src="${esc(src)}" alt="${esc(label)}" loading="lazy" data-img-fallback>` : ''}<span ${src ? 'hidden' : ''}>${stand}</span></div>`;
 };
+// Swap a failed image for its typeset stand-in. Idempotent: the data-img-failed flag makes
+// this one-shot, so a repeated error event cannot re-enter or loop.
+function revealImageFallback(img) {
+  if (img.dataset.imgFailed) return;
+  img.dataset.imgFailed = '1';
+  img.hidden = true;
+  const stand = img.nextElementSibling;
+  if (stand) stand.hidden = false;
+}
+// One listener, attached once, for every image the app will ever render.
+//
+// `error` does not bubble, so a normal delegated listener on document would never see it --
+// but it does CAPTURE, which is why the third argument is true. That matters here because
+// #content is replaced wholesale on every route change: per-element listeners would die with
+// their nodes and have to be re-attached after each render, and a lazy-loaded image that
+// fails on scroll would be missed entirely. Capture-phase delegation survives all of it.
+//
+// Attached at parse time, before the first render, so no image can fail before it exists.
+document.addEventListener(
+  'error',
+  (e) => {
+    const target = e.target;
+    if (target instanceof HTMLImageElement && target.hasAttribute('data-img-fallback')) {
+      revealImageFallback(target);
+    }
+  },
+  true,
+);
 const stats = (id) =>
   D.company_stats.find((x) => x.company_id === id) || { observations: 0, metrics: 0 };
 const products = (id) => D.dim_product.filter((x) => x.company_id === id);
@@ -38,6 +72,10 @@ const claims = (id) => D.fact_product_sustainability_claim.filter((x) => x.produ
 const verification = (id) => D.fact_product_verification.find((x) => x.product_id === id) || {};
 const I18N = window.VG_I18N;
 const tr = (key, vars) => I18N.t(key, vars);
+// Resolve the locale before ANY render. Everything below -- renderNav(), the breadcrumb, every
+// page function -- reads tr() at call time, so this has to happen first or the first paint is
+// in the wrong language. Switching later re-renders in place; see the language block at the end.
+I18N.setLocale(I18N.detect());
 // Metric labels come from the data, not the catalogue. Vietnamese shows the curated
 // metric_name_vi exactly as published; English shows metric_name_en, which dim_metric marks
 // as an editorial translation. Neither is invented at render time.
@@ -639,7 +677,7 @@ function drawChart(rows, target) {
   let grid = [0, 1, 2, 3]
     .map((i) => {
       let v = min + (span * i) / 3;
-      return `<line x1="65" x2="710" y1="${y(v)}" y2="${y(v)}" stroke="#eaf0e3"/><text x="56" y="${y(v) + 4}" text-anchor="end">${esc(axis.format(v))}</text>`;
+      return `<line class="chart-grid" x1="65" x2="710" y1="${y(v)}" y2="${y(v)}"/><text x="56" y="${y(v) + 4}" text-anchor="end">${esc(axis.format(v))}</text>`;
     })
     .join('');
   // The dots are painted last but must not swallow the pointer: each hover band is a
@@ -653,10 +691,10 @@ function drawChart(rows, target) {
   let marks = points
     .map(
       (r, i) =>
-        `<circle cx="${x(i)}" cy="${y(r.value)}" r="4.5" fill="#417a4a" stroke="var(--leaf, #fff)" stroke-width="1.5" pointer-events="none"><title>${esc(tip(r, i))}</title></circle><text x="${x(i)}" y="212" text-anchor="middle">${r.year}</text>`,
+        `<circle class="chart-point" cx="${x(i)}" cy="${y(r.value)}" r="4.5" stroke="var(--surface-1, #fff)" stroke-width="1.5" pointer-events="none"><title>${esc(tip(r, i))}</title></circle><text x="${x(i)}" y="212" text-anchor="middle">${r.year}</text>`,
     )
     .join('');
-  target.innerHTML = `<svg class="chart" viewBox="0 0 750 230" aria-label="Value series ${esc(metricName(points[0].metric_id))}${unit ? ', ' + esc(unit) : ''}" role="img">${grid}${unit ? `<text x="65" y="13" class="chart-unit">${esc(unit)}</text>` : ''}<path d="${path}" fill="none" stroke="#56825b" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${bands}${marks}</svg>`;
+  target.innerHTML = `<svg class="chart" viewBox="0 0 750 230" aria-label="Value series ${esc(metricName(points[0].metric_id))}${unit ? ', ' + esc(unit) : ''}" role="img">${grid}${unit ? `<text x="65" y="13" class="chart-unit">${esc(unit)}</text>` : ''}<path class="chart-line" d="${path}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${bands}${marks}</svg>`;
 }
 
 function productDetail(id) {
@@ -811,8 +849,8 @@ function claimSegments() {
   let rows = D.bridge_claim_source || [],
     independent = rows.filter((x) => x.support_level === 'THIRD_PARTY').length;
   return [
-    { tone: 'ok', count: independent, label: 'Independently published' },
-    { tone: 'caution', count: rows.length - independent, label: 'Self-published' },
+    { tone: 'ok', count: independent, label: tr('label.independent') },
+    { tone: 'caution', count: rows.length - independent, label: tr('label.selfPublished') },
   ];
 }
 function citationSegments() {
@@ -820,9 +858,13 @@ function citationSegments() {
     resolves = checks.filter((c) => stillResolves(c.outcome)).length,
     moved = checks.filter((c) => c.outcome === 'MOVED_PATH').length;
   return [
-    { tone: 'ok', count: resolves, label: 'Cited page still there' },
-    { tone: 'caution', count: moved, label: 'Cited page moved' },
-    { tone: 'broken', count: checks.length - resolves - moved, label: 'Nothing at the address' },
+    { tone: 'ok', count: resolves, label: tr('label.citedPageStillThere') },
+    { tone: 'caution', count: moved, label: tr('label.citedPageMoved') },
+    {
+      tone: 'broken',
+      count: checks.length - resolves - moved,
+      label: tr('label.nothingAtAddress'),
+    },
   ];
 }
 // Widths are computed here, so the bare interpolation is this file's own arithmetic.
@@ -860,11 +902,11 @@ function coverageMatrix() {
   let peak = Math.max(1, ...(D.company_categories || []).map((x) => x.observations));
   let step = (n) =>
     n === 0 ? 0 : n / peak > 0.5 ? 4 : n / peak > 0.2 ? 3 : n / peak > 0.05 ? 2 : 1;
-  return `<div class="tablewrap"><table class="matrix"><thead><tr><th>Company</th>${categories
+  return `<div class="tablewrap"><table class="matrix"><thead><tr><th>${esc(tr('col.company'))}</th>${categories
     .map((c) => `<th class="num">${esc(displayCode(c, 'category'))}</th>`)
     .join(
       '',
-    )}<th class="num">Observations</th><th class="num">Products</th></tr></thead><tbody>${D.dim_company
+    )}<th class="num">${esc(tr('col.observations'))}</th><th class="num">${esc(tr('col.products'))}</th></tr></thead><tbody>${D.dim_company
     .map((c) => {
       let s = stats(c.company_id),
         ps = products(c.company_id).length;
@@ -872,7 +914,7 @@ function coverageMatrix() {
         .map((cat) => {
           let hit = cell(c.company_id, cat);
           let n = hit ? hit.observations : 0;
-          return `<td class="num cell cell-${step(n)}" title="${esc(c.company_name)} · ${esc(displayCode(cat, 'category'))}: ${n ? fmt(n) + ' observations' : 'none reported'}">${n ? fmt(n) : '<span class="none">–</span>'}</td>`;
+          return `<td class="num cell cell-${step(n)}" title="${esc(c.company_name)} · ${esc(displayCode(cat, 'category'))}: ${esc(n ? tr('matrix.cellCount', { n: fmt(n) }) : tr('matrix.cellNone'))}">${n ? fmt(n) : '<span class="none">–</span>'}</td>`;
         })
         .join(
           '',
@@ -898,11 +940,20 @@ function coverageTakeaway() {
       ).length,
     0,
   );
-  return `Disclosure is uneven by roughly ${Math.round(high / Math.max(1, low))} to one: the least-covered company reports ${fmt(low)} observations and the most-covered ${fmt(high)}. Of the ${D.dim_company.length * categories.size} company-and-category pairs, ${fmt(gaps)} are empty${
-    noProducts.length
-      ? `, and ${noProducts.map((c) => esc(c.company_name)).join(', ')} ${noProducts.length === 1 ? 'has' : 'have'} no product records at all`
-      : ''
-  }. Counts describe what each company published, not how it performed.`;
+  // Composed, not concatenated: Vietnamese puts the clause order differently, and the
+  // English original needed has/have agreement that the phrasing now avoids entirely.
+  return esc(
+    tr('matrix.takeaway', {
+      ratio: Math.round(high / Math.max(1, low)),
+      low: fmt(low),
+      high: fmt(high),
+      pairs: fmt(D.dim_company.length * categories.size),
+      gaps: fmt(gaps),
+      noProducts: noProducts.length
+        ? tr('matrix.noProducts', { names: noProducts.map((c) => c.company_name).join(', ') })
+        : '',
+    }),
+  );
 }
 
 function ecolabelCard(c) {
@@ -1241,8 +1292,18 @@ async function route() {
     if (selected) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
+  // Density is a property of the route, not of a component: MASTER 5.6 assigns the two
+  // consumer-facing product surfaces the relaxed variant and everything else the standard
+  // one. Setting it here means no page function has to know about density, and no component
+  // is redefined -- only the five tokens in [data-density] change.
+  document.documentElement.dataset.density =
+    name === 'products' || name === 'product' ? 'relaxed' : 'standard';
+  let sectionKey = nav.find((n) => n[0] === active)?.[2];
   $('#breadcrumb').textContent =
-    'Workspace / ' + (nav.find((n) => n[0] === active)?.[2] || 'Profile') + (id ? ' / ' + id : '');
+    tr('shell.workspace') +
+    ' / ' +
+    (sectionKey ? tr(sectionKey) : tr('nav.profile')) +
+    (id ? ' / ' + id : '');
   closeMenu();
   try {
     (
@@ -1269,7 +1330,6 @@ window.addEventListener('hashchange', route);
 // Resolve the locale before the first render, so nothing is ever painted in one language
 // and swapped to the other. Switching re-renders in place: the dashboard is hash-routed, so
 // the viewer keeps the exact record they were looking at.
-I18N.setLocale(I18N.detect());
 I18N.apply();
 function paintLangButton() {
   let button = $('#lang');

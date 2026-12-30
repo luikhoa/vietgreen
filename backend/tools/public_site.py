@@ -27,6 +27,7 @@ and must not read as an unbuilt feature.
 
 import html
 import json
+import re
 from datetime import date, datetime
 
 # The dashboard's own stylesheet is one layer by decree (see frontend/style.css). This site is
@@ -55,6 +56,20 @@ def num(value, places=0):
     if value is None:
         return '—'
     return f'{float(value):,.{places}f}' if places else f'{int(value):,}'
+
+
+# Unit typography, display only (OD-C). m3 and m2 are the same units written in ASCII
+# because that is what the sources and the exports use; superscripting them on screen is
+# notation, not translation. dim_unit.unit_code, the API, the CSV exports and every
+# as-published field are untouched. hL_beer and kW_reported stay verbatim: the first encodes
+# what is measured in its denominator and the second records that a figure is as-reported
+# rather than derived, so neither can be prettified without asserting something.
+def unit_label(value):
+    return re.sub(
+        r'\b(N?m)([23])\b',
+        lambda m: m.group(1) + ('\u00b3' if m.group(2) == '3' else '\u00b2'),
+        str(value or ''),
+    )
 
 
 def signed(value, places=1):
@@ -252,7 +267,14 @@ class Site:
         return [p for p in self.products if p['company_id'] == company_id]
 
     def headline_changes(self, limit):
-        """One per company, newest first -- the dashboard's own selection rule."""
+        """One comparison per company, newest first.
+
+        `limit` is a cap, not a shortlist. Called with fewer than the number of companies it
+        silently drops whichever company sorts last, which is a selection nobody decided and
+        nobody can see: the home page shipped with six rows and seven companies, and HABECO
+        was missing from the public front page for that reason alone. The caller passes the
+        company count, so the rule is "every company, once".
+        """
         seen, picked = set(), []
         for row in self.insights:
             if row['company_id'] in seen:
@@ -327,7 +349,7 @@ class Site:
                     'source': row['sources'][0].get('source_file') if row['sources'] else None,
                     'page': row['sources'][0].get('page') if row['sources'] else None,
                 }
-                for row in self.headline_changes(6)
+                for row in self.headline_changes(len(self.companies))
             ],
         }
 
@@ -451,69 +473,101 @@ class Site:
         home = self.home_payload()
         counts, head, health = home['counts'], home['headline'], home['links']
 
-        # The summary card is the hero's second column on a wide screen and stacks under the
-        # lead on a narrow one. Every figure is read from the payload: a public page is the
-        # worst place for a remembered count, and docs/ records two that shipped wrong.
-        summary_rows = [
-            # The first row is the page's finding, so it is marked and styled as one.
-            (
-                'is-finding',
-                f"{num(head['claims'])} / {num(head['claims'])}",
-                'Green claims that are self-declared',
-            ),
-            (
-                '',
-                f"{num(health['still_cited'])} / {num(health['total'])}",
-                'Citations that still lead to the cited page',
-            ),
-            ('', num(counts['companies']), 'Companies'),
-            ('', num(counts['observations']), 'Environmental observations'),
+        # OD-B / Hero A. The page used to open on the self-declared-claims result, which is
+        # the dataset's strongest finding and 20 of its 2,751 records -- so the largest type
+        # on the site described 0.7% of it, and a first-time visitor had no way to learn what
+        # VietGreen is. The hero is the instrument; the finding is what the instrument
+        # produced, and it now has a section of its own directly below, in full.
+        #
+        # Every figure is read from the payload. A public page is the worst place for a
+        # remembered count, and docs/ records two that shipped wrong.
+        coverage_cells = [
+            (num(counts['observations']), 'Environmental observations'),
+            (num(counts['metrics']), 'Distinct metrics'),
+            (num(counts['companies']), 'Companies'),
+            (num(counts['products']), 'Products'),
+            (num(counts['claims']), 'Green claims'),
+            (num(counts['sources']), 'Source documents'),
         ]
-        summary = ''.join(
-            f'<div class="hero-stat {cls}"><dt>{esc(label)}</dt><dd>{value}</dd></div>'
-            for cls, value, label in summary_rows
+        coverage = ''.join(
+            f'<div><dd>{value}</dd><dt>{esc(label)}</dt></div>' for value, label in coverage_cells
         )
 
         hero = f"""<section class="hero">
   <div class="wrap hero-in">
-    <div class="hero-lead">
-      <p class="hero-eyebrow">Finding</p>
-      <h1>All {num(head['claims'])} green claims in this dataset are self-declared.</h1>
-      <p class="hero-sub">
-        Not one is supported by third-party verification. That is a measured result, not a
-        missing feature: the data model carries a <code>THIRD_PARTY</code> support level, every
-        claim was traced to the document behind it, and {num(head['third_party'])} of
-        {num(head['claims'])} reached one.
+    <p class="hero-ident">Vietnamese environmental data observatory</p>
+    <h1>What {num(counts['companies'])} Vietnamese companies published about their own
+      environmental performance &mdash; traced to the page it came from.</h1>
+    <p class="hero-sub">
+      VietGreen reads published sustainability and annual reports one page at a time and keeps
+      every figure with the document, page, unit and recorded scope it was published with. You
+      can follow any number on this site back to the sentence it was read from.
+    </p>
+    <dl class="hero-coverage">{coverage}</dl>
+    <p class="hero-dateline">
+      Records dated {esc(self.summary['first_year'])}&ndash;{esc(self.summary['last_year'])},
+      forward-looking targets included &middot; {num(counts['reports'])} company reports
+      &middot; citations last checked {esc(human_date(health['checked_at']))}
+    </p>
+    <p class="hero-actions">
+      <a class="btn" href="/explore">Explore the data</a>
+      <a class="btn btn-ghost" href="/check">Check a label</a>
+      <a class="btn btn-ghost" href="/method">Read the method</a>
+    </p>
+    <p class="hero-refusals">
+      No score. No ranking. Not a life-cycle assessment. Coverage counts describe what a
+      company disclosed, never how it performed.
+    </p>
+  </div>
+</section>"""
+
+        # The finding, promoted out of the hero and given the room it needed. The three
+        # distinctions the owner asked to keep separate are stated as three separate
+        # sentences: self-declaration, absence of third-party verification, and the fact that
+        # neither is evidence of misconduct.
+        finding = f"""<section class="wrap finding-block">
+  <h2 class="section-h">Research finding</h2>
+  <p class="finding-head">All {num(head['claims'])} green claims in this dataset are self-declared.</p>
+  <div class="finding-body">
+    <div>
+      <p>
+        Every claim recorded on these {num(counts['products'])} products was traced to the one
+        document its recorded status names, and in all {num(head['claims'])} cases that document
+        is published by the company making the claim. <b>{num(head['third_party'])} of
+        {num(head['claims'])}</b> rest on a publication by an independent party.
       </p>
-      <p class="hero-actions">
+      <p>
+        That zero is a measurement, not a missing feature. The data model carries a
+        <code>THIRD_PARTY</code> support level &mdash; the schema can express independent
+        verification, and the evidence did not fill it. The resolver fails loudly rather than
+        guessing, so a claim with an ambiguous source stops the build instead of being counted.
+      </p>
+      {note('Self-declared is not the same as unverified, and neither is evidence of misconduct. A self-declared claim may be entirely accurate; what this dataset records is who published the document behind it, not whether the underlying statement is true. Nothing here establishes that any company has misrepresented anything.')}
+      <p class="more">
         <a class="btn" href="/check/claims">See the {num(head['claims'])} claims</a>
         <a class="btn btn-ghost" href="/method/provenance">How a claim is traced</a>
       </p>
-      <p class="hero-meta">
-        {num(counts['claims'])} claims · {num(counts['sources'])} source documents ·
-        links last checked {esc(human_date(health['checked_at']))}
-      </p>
     </div>
-    <aside class="hero-card" aria-label="Dataset summary">
-      <p class="hero-card-h">In this dataset</p>
-      <dl class="hero-stats">
-        {summary}
-      </dl>
+    <aside class="finding-figures" aria-label="Supporting measurements">
+      <div class="is-finding"><dd>{num(head['claims'])} / {num(head['claims'])}</dd><dt>Green claims that are self-declared</dt></div>
+      <div><dd>{num(health['still_cited'])} / {num(health['total'])}</dd><dt>Citations that still lead to the cited page</dt></div>
+      <div><dd>{num(home['ecolabel']['held_by_studied_companies'])} / {num(home['ecolabel']['certificates'])}</dd><dt>National ecolabel certificates held by a company studied here</dt></div>
       <p class="hero-card-note">
-        Counted from the data when this page was built. Citations checked
+        Counted when this page was built. Citations checked
         {esc(human_date(health['checked_at']))}; {num(health['shifted'])} of
-        {num(health['total'])} no longer lead to the page that was cited.
+        {num(health['total'])} no longer lead to the page that was cited. The national ecolabel
+        covers plastic packaging only, which is why no claim here could be backed by it.
       </p>
     </aside>
   </div>
 </section>"""
 
         doors = f"""<section class="wrap doors-wrap">
-  <h2 class="section-h">What do you need?</h2>
+  <h2 class="section-h">Who this is for</h2>
   <div class="doors">
-    {card('/check', 'Before you buy', 'Check a label', 'What actually backs the green claim on a product — the document, the page, and who said it.', 'Check a label')}
-    {card('/explore', 'For research', 'Explore the data', f'{num(counts["observations"])} observations across {num(counts["companies"])} companies and {num(counts["metrics"])} metrics. Every row cites its report and page. CSV and citation included.', 'Explore the data')}
-    {card('/method', 'Before you cite', 'How this works', 'Document → page → extracted row, and the comparisons this instrument refuses to make.', 'Read the method')}
+    {card('/check', 'Shoppers and journalists', 'Check a label', f'What actually backs the green claim on a product — the document, the page, and who published it. {num(counts["claims"])} claims on {num(counts["products"])} products.', 'Check a label')}
+    {card('/explore', 'Researchers and analysts', 'Explore the data', f'{num(counts["observations"])} observations across {num(counts["companies"])} companies and {num(counts["metrics"])} metrics. Every row cites its report and page. CSV and citation included.', 'Explore the data')}
+    {card('/method', 'Anyone citing this', 'How this works', 'Document → page → extracted row, the refusals built into the method, and what the citations resolved to when last checked.', 'Read the method')}
   </div>
 </section>"""
 
@@ -523,11 +577,11 @@ class Site:
     <p class="finding-company">{esc(row['company'])}</p>
     <h3>{vi(row['metric_name_vi'])}</h3>
     <p class="finding-figure">
-      <span class="fig">{num(row['from_value'], 2)}</span> → <span class="fig">{num(row['to_value'], 2)}</span>
-      {esc(row['unit_code'])}
-      <span class="delta {'down' if row['change_percent'] < 0 else 'up' if row['change_percent'] > 0 else 'flat'}">{esc(signed(row['change_percent']))}%</span>
+      <span class="fig">{num(row['from_value'], 2)}</span> &rarr; <span class="fig">{num(row['to_value'], 2)}</span>
+      {esc(unit_label(row['unit_code']))}
+      <span class="delta">{'&#8595;' if row['change_percent'] < 0 else '&#8593;' if row['change_percent'] > 0 else '&#8594;'} {esc(signed(row['change_percent']))}%</span>
     </p>
-    <p class="finding-scope">{esc(row['from_year'])} → {esc(row['to_year'])} · {esc(row['entity'])} · {esc(row['boundary'])}</p>
+    <p class="finding-scope">{esc(row['from_year'])} &rarr; {esc(row['to_year'])} &middot; {esc(row['entity'])} &middot; {esc(row['boundary'])}</p>
     <p class="finding-source">Source: {esc(row['source'])}{f' (PDF p. {esc(row["page"])})' if row['page'] else ''}</p>
   </div>
   <a class="finding-go" href="/explore/companies/{esc(row['company_id'])}">Company</a>
@@ -539,39 +593,91 @@ class Site:
   <h2 class="section-h">Reported changes</h2>
   <p class="lead">
     Year-on-year changes computed only where two consecutive years report the same metric, for
-    the same entity, boundary and unit, as exact actual values. Everything else is refused
-    rather than estimated.
+    the same entity, boundary and unit, as exact actual values. One comparison per company,
+    most recent first; a company with no eligible comparison is not listed and is not invented.
+    Everything else is refused rather than estimated.
   </p>
   <div class="ledger">{rows}</div>
   {note('A reported change is not a performance assessment. Matching recorded scope does not establish that the underlying methodologies are comparable, and a decrease is not automatically an improvement.')}
   <p class="more"><a class="btn btn-ghost" href="/explore/companies">All {num(counts['companies'])} companies</a></p>
 </section>"""
 
-        dataset = f"""<section class="wrap">
-  <h2 class="section-h">In this dataset</h2>
-  <div class="stats">
-    {stat(num(counts['companies']), 'Companies', f'{esc(self.summary["first_year"])}–{esc(self.summary["last_year"])} reporting years')}
-    {stat(num(counts['observations']), 'Observations', f'{num(counts["metrics"])} distinct metrics')}
-    {stat(num(counts['products']), 'Products', f'{num(counts["claims"])} green claims recorded')}
-    {stat(num(counts['sources']), 'Source documents', f'{num(counts["reports"])} company reports')}
-  </div>
-  {absence(f'<strong>{num(head["third_party"])} of {num(head["claims"])}</strong> claims carry third-party verification, measured {esc(human_date(health["checked_at"]))}. <strong>{num(home["ecolabel"]["held_by_studied_companies"])} of {num(home["ecolabel"]["certificates"])}</strong> certificates on Vietnam’s national ecolabel register are held by a company studied here — the register covers plastic packaging only.')}
+        # Every public surface, with the count that is actually behind it. The three doors
+        # above say which third of the site is yours; this says what is in each room. Counts
+        # are queried, so a route that grows or empties says so without an edit here.
+        routes = [
+            ('/explore/companies', 'Companies', f'{num(counts["companies"])} profiles'),
+            ('/explore/products', 'Products', f'{num(counts["products"])} records'),
+            ('/explore/metrics', 'Metrics', f'{num(counts["metrics"])} metrics'),
+            (
+                '/explore/provinces',
+                'Provincial Green Index',
+                f'{num(counts["provinces"])} provinces',
+            ),
+            ('/check/claims', 'Green claims', f'{num(counts["claims"])} claims'),
+            (
+                '/check/labels',
+                'Labels and awards',
+                f'{num(len(self.certifications))} schemes &middot; {num(len(self.awards))} awards',
+            ),
+            (
+                '/check/ecolabel',
+                'National ecolabel register',
+                f'{num(counts["ecolabel_certificates"])} certificates',
+            ),
+            ('/method/provenance', 'How a figure is traced', 'Document, page, row'),
+            (
+                '/method/quality',
+                'Citation health',
+                f'{num(health["still_cited"])} of {num(health["total"])} still resolve',
+            ),
+            (
+                '/explore/downloads',
+                'Download and cite',
+                f'{num(len(self.db.ORDER))} tables as CSV',
+            ),
+        ]
+        index = """<section class="wrap">
+  <h2 class="section-h">Where to look</h2>
+  <ul class="routelist">{items}</ul>
+</section>""".format(
+            items=''.join(
+                f'<li><a href="{esc(href)}"><span>{esc(label)}</span>'
+                f'<small>{detail}</small></a></li>'
+                for href, label, detail in routes
+            )
+        )
+
+        # Stated as its own section rather than left to accumulate in footnotes. Each line is
+        # a limit the data imposes, not a disclaimer, and each is counted from the data.
+        spread = sorted(r['observations'] for r in self.company_stats.values())
+        ratio = round(spread[-1] / max(1, spread[0])) if spread else 0
+        limits = f"""<section class="wrap">
+  <h2 class="section-h">What this cannot tell you</h2>
+  <ul class="limits">
+    <li><b>Whether a product is good for the environment.</b> A recorded claim is evidence that something was published, and a certification is a scheme a product was admitted to. Neither is a measured outcome, and nothing here is a life-cycle assessment.</li>
+    <li><b>How one company compares with another.</b> The most-covered company here holds about {num(ratio)} times as many observations as the least-covered, and a company that publishes more is not a company that performs better. No score and no ranking is produced from these counts.</li>
+    <li><b>Whether a reported figure is accurate.</b> {num(home['coverage']['extracted'])} of {num(counts['observations'])} observations were checked against the source document they came from. That is a check that the figure was read correctly, not that it was measured correctly.</li>
+  </ul>
+  <p class="more"><a class="btn btn-ghost" href="/method/limits">The full list of refusals</a></p>
 </section>"""
 
         self.page(
             '/',
             'VietGreen',
-            f'Evidence behind green claims by {num(counts["companies"])} Vietnamese companies: '
-            f'{num(counts["observations"])} source-linked environmental observations, '
-            f'{num(counts["claims"])} product claims, every figure traced to a document and page.',
-            hero + doors + ledger + dataset,
+            f'A Vietnamese environmental data observatory: {num(counts["observations"])} '
+            f'source-linked observations across {num(counts["companies"])} companies and '
+            f'{num(counts["metrics"])} metrics, every figure traced to a document and page. '
+            f'No score, no ranking.',
+            hero + finding + doors + index + ledger + limits,
             jsonld={
                 '@context': 'https://schema.org',
                 '@type': 'WebSite',
                 'name': 'VietGreen',
                 'url': self.base_url + '/',
-                'description': 'Provenance-first research instrument over Vietnamese '
-                'sustainability disclosure.',
+                'description': 'Vietnamese environmental data observatory: published corporate '
+                'disclosure traced to the document and page it was read from. No score, no '
+                'ranking, no life-cycle assessment.',
             },
         )
 
@@ -907,7 +1013,7 @@ class Site:
                     f'<td class="num">{esc(row["from_year"])}→{esc(row["to_year"])}</td>',
                     f'<td class="num">{num(row["from_value"], 2)}</td>',
                     f'<td class="num">{num(row["to_value"], 2)}</td>',
-                    f'<td class="num"><span class="delta {"down" if row["change_percent"] < 0 else "up" if row["change_percent"] > 0 else "flat"}">{esc(signed(row["change_percent"]))}%</span></td>',
+                    f'<td class="num"><span class="delta">{"&#8595;" if row["change_percent"] < 0 else "&#8593;" if row["change_percent"] > 0 else "&#8594;"} {esc(signed(row["change_percent"]))}%</span></td>',
                     f'<td>{esc(row["unit_code"])}<br><small>{esc(row["entity"])} · {esc(row["boundary"])}</small></td>',
                 ]
                 for row in changes[:25]

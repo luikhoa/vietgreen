@@ -1,86 +1,174 @@
-/* VietGreen design tokens.
+/* VietGreen design tokens — "The Instrument".
  *
- * One :root, read top to bottom. Earlier versions of this file carried four separate blocks
- * that redefined each other and ninety --legacy-color-N values with no meaning attached to
- * the name, which is how the interface ended up with eleven greens and no way to tell which
- * one meant "this link is dead".
+ * One :root, read top to bottom, and the single authoritative definition for BOTH surfaces:
+ * the dashboard (style.css) and the public site (public/site.css) each @import this file and
+ * neither redefines a token, so the two cannot drift apart on colour.
  *
- * Palette: warm stone paper, deep botanical forest, near-black ink with a green cast. The
- * three brand values are fixed by frontend/brand/*.svg and cannot drift.
+ * Direction: an achromatic ground with ONE accent. Saturated colour is reserved for meaning,
+ * so a coloured thing on this page is always saying something. See design-system/MASTER.md.
+ *
+ * Every ratio quoted below was computed, not estimated. The gates are:
+ *   body text      >= 7.0   (project target; equals WCAG AAA 1.4.6 but adopted as our policy)
+ *   all text       >= 4.5   (WCAG 2.1 AA 1.4.3)
+ *   non-text / UI  >= 3.0   (WCAG 2.1 AA 1.4.11)
+ * We claim AA conformance plus project targets that exceed it in named areas -- not AAA.
+ *
+ * Light only. Dark mode is deliberately DEFERRED until a complete, independently validated
+ * dark token set exists; shipping four dark colours and calling it a theme is how an
+ * interface ends up rendering one theme's text on the other theme's ground.
  */
 :root {
-  /* Brand, fixed by the logo assets. */
+  color-scheme: light;
+
+  /* Brand, fixed by frontend/brand/*.svg. These three are the logo's own colours and are NOT
+   * part of the interface palette; they are kept so the mark has a named home until the
+   * coordinated logo redesign. --brand-forest on --surface-1 measures 11.04:1, so the
+   * existing mark stays legible on the new ground. */
   --brand-forest: #173f30;
   --brand-ivory: #f4f7eb;
   --brand-lime: #b9d98d;
 
-  /* Surfaces, warm end of neutral so the greens read botanical rather than clinical. */
-  --paper: #f7f5ef;
-  --leaf: #fffefa;
-  --paper-sunk: #f1efe6;
-  --paper-green: #e9efe2;
+  /* Surfaces. Cool, near-achromatic, four steps. */
+  --surface-0: #eceeed; /* page ground */
+  --surface-1: #f9fbfa; /* panel, card, table body */
+  --surface-2: #e0e4e3; /* sunk, zebra, table header */
+  --surface-3: #d4d9d8; /* deep sunk -- carries no text except --ink-1 */
 
-  /* Ink. --ink is near-black carrying a green cast; nothing on paper is pure #000 or #111. */
-  --ink: #14201b;
-  --ink-2: #4b5a53;
-  --ink-3: #6c7a71;
+  /* Ink. Ratios vs surface-1 / -0 / -2 / -3.
+   *   --ink-1  17.54 15.64 14.21 12.77   the ONLY body-text token
+   *   --ink-2   9.34  8.32  7.57  6.80   secondary; not on --surface-3
+   *   --ink-3   6.36  5.67  5.15  4.63   labels and captions ONLY, never running prose */
+  --ink-1: #0e1715;
+  --ink-2: #3a4744;
+  --ink-3: #51605c;
 
-  /* Structure. */
-  --forest: #1b4332;
-  --forest-deep: #112e22;
-  --moss: #2d6a4f;
-  --rule: #ded9cb;
-  --rule-strong: #c6c0ae;
+  /* Accent. One, and only one. 7.26:1 on --surface-1; white on it measures 7.54:1. */
+  --accent: #0c5f55;
+  --accent-ground: #dfecea;
+  --on-accent: #ffffff;
+  /* Muted text ON an accent ground. --ink-3 and --rail-muted both fail there (3.03:1);
+   * this clears 5.41:1. A muted colour is still text and still has to be legible. */
+  --on-accent-muted: #cddedb;
 
-  /* Semantic status. Muted on purpose: a working citation is reassurance, not a trophy,
-   * and a dead one is a finding, not an alarm. Each is >= 4.5:1 on --leaf and --paper. */
-  --ok: #37664f;
-  --ok-ground: #e4ede3;
-  --caution: #80621f;
-  --caution-ground: #f5eeda;
-  --broken: #92392c;
-  --broken-ground: #f6e6e1;
-  --quiet: #5f6d64;
-  --quiet-ground: #ecebe3;
+  /* Semantic status. Muted on purpose: a working citation is reassurance, not a trophy, and
+   * a dead one is a finding, not an alarm. Each ink clears 5.9 on its own ground, and a
+   * ground is never the only signal -- the text or icon inside it carries the meaning. */
+  --ok: #1b5e46;
+  --ok-ground: #e2ebe6;
+  --caution: #6f5410;
+  --caution-ground: #f0eadb;
+  --broken: #8a2e21;
+  --broken-ground: #f3e4e1;
+  --quiet: #4b5956;
+  --quiet-ground: #e8ebea;
 
-  /* Dark rail. */
-  --rail-text: #dbe7d9;
-  --rail-muted: #9db4a4;
-  --rail-active: #24543f;
+  /* Lines. Two border tokens, because one cannot do both jobs: --border-subtle at 1.62:1 is
+   * fine as a divider and INVALID for anything conveying state. Anything that means
+   * "selected", "active" or "error" uses --border-strong, which clears 3:1 on every surface
+   * (4.53 / 4.04 / 3.67 / 3.30). */
+  --border-subtle: #c2c9c7;
+  --border-strong: #6b7673;
 
-  /* Type. Three roles, no more: a bookish oldstyle serif for voice, a UI sans for
-   * everything operational, and a mono reserved for figures so columns of numbers line up.
-   * No webfont -- the frontend has no build step and must work with no network. */
-  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-  --font-ui: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+  /* Focus. Warm ochre against an achromatic ground reads as a calibration marker, and it is
+   * the one warm note in the system. Clears 3:1 on all four surfaces AND the dark rail
+   * (4.85 / 4.32 / 3.93 / 3.53 / 3.31). */
+  --focus: #8a6a24;
+
+  /* Dark rail. This is dark CHROME, not dark mode -- a single always-dark element, not a
+   * theme. --rail-text 12.82:1 on the rail, --rail-muted 6.70:1. */
+  --surface-rail: #16201e;
+  --surface-rail-deep: #0e1715;
+  --rail-text: #dde3e1;
+  --rail-muted: #9aa7a4;
+  --rail-active: #203029;
+
+  /* Type. Two roles, not three. The serif role is deleted: none of the oldstyle serifs it
+   * used to name carries reliable Vietnamese diacritic coverage, so Vietnamese could never
+   * be set in it -- which made the primary language typographically second-class. One
+   * Vietnamese-capable family now carries both languages identically.
+   *
+   * Self-hosted, content-hashed, same-origin: the deployment sends font-src 'self', so a
+   * third-party CDN is blocked at the network layer. See frontend/fonts/PROVENANCE.md. */
+  --font-ui:
+    "IBM Plex Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-figure:
-    "SF Mono", "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 
-  /* Minor third from 15px, rounded to whole pixels. */
+  /* Scale, from a 16px base. 16 is a project target, not a WCAG requirement -- WCAG
+   * specifies no minimum font size. --t-xs at 12px is a hard floor: nothing renders
+   * smaller, in any surface, including SVG. */
   --t-xs: 12px;
-  --t-sm: 13px;
-  --t-base: 15px;
-  --t-md: 17px;
-  --t-lg: 21px;
-  --t-xl: 26px;
-  --t-2xl: 33px;
-  --t-3xl: 42px;
+  --t-sm: 14px;
+  --t-base: 16px;
+  --t-md: 18px;
+  --t-lg: 20px;
+  --t-xl: 24px;
+  --t-2xl: 32px;
+  --t-3xl: 40px;
 
-  /* Spacing, a 4px grid with the section rhythm named so it stays consistent. */
+  /* Leading. 1.6 on body is a Vietnamese requirement, not a preference: stacked diacritics
+   * (ắ ằ ế ộ ự) need vertical room that 1.4 does not give. */
+  --lh-tight: 1.2;
+  --lh-body: 1.6;
+  --lh-loose: 1.75;
+
+  /* Spacing. A strict 4px grid -- every value is a multiple of 4, with no exceptions. */
   --s-1: 4px;
   --s-2: 8px;
   --s-3: 12px;
   --s-4: 16px;
-  --s-5: 22px;
-  --s-6: 30px;
+  --s-5: 24px;
+  --s-6: 32px;
   --s-7: 40px;
   --s-8: 56px;
-  --pad-card: 22px;
+
+  /* Layout. --pad-gutter and --header-h narrow at breakpoints; see style.css. */
   --pad-gutter: 40px;
+  --sidebar-w: 248px;
+  --header-h: 64px;
   --measure: 68ch;
 
-  --radius: 6px;
-  --radius-lg: 10px;
-  --focus: #8a6a24;
-  --shadow: 0 1px 2px rgb(20 32 27 / 4%), 0 8px 24px rgb(20 32 27 / 5%);
+  /* Density. One axis, set with data-density on a section root or <html>. No component is
+   * redefined by density -- only these five tokens change. Both variants meet the 44px
+   * interactive-target target, because table rows are interactive (role="button"). */
+  --row-h: 44px;
+  --control-h: 44px;
+  --cell-pad-y: 12px;
+  --cell-pad-x: 16px;
+  --stack-gap: var(--s-4);
+  --pad-card: 20px;
+
+  /* Shape. Tighter than before: an instrument reads as constructed, not soft. */
+  --radius: 4px;
+  --radius-lg: 8px;
+  --radius-pill: 999px;
+
+  /* Elevation is reserved for the one surface that genuinely floats: the evidence dialog.
+   * Cards and panels use a 1px --border-subtle rule instead. */
+  --shadow-dialog: 0 2px 4px rgb(14 23 21 / 8%), 0 16px 40px rgb(14 23 21 / 12%);
+
+  /* Data visualisation. Every series clears 4.5:1 on --surface-1, so a series colour is
+   * legible as a marker or a label and not only as a line. --grid is decorative by design
+   * (1.24:1) and must never carry information. Colour is never the only encoding:
+   * series beyond the third add a dash pattern and a direct label. */
+  --series-1: #0c5f55;
+  --series-2: #8a6a24;
+  --series-3: #4b5956;
+  --series-4: #8a2e21;
+  --series-5: #1b5e46;
+  --grid: #dfe4e2;
+  --axis: var(--ink-3);
+  --marker: var(--series-1);
+}
+
+/* Relaxed density. Applied to the consumer-facing product surfaces. Same tokens, same
+ * components, same copy -- only the five values below differ. Density never changes what is
+ * disclosed: no caveat, omission count or scale note is dropped at either setting. */
+[data-density="relaxed"] {
+  --row-h: 52px;
+  --control-h: 48px;
+  --cell-pad-y: 16px;
+  --cell-pad-x: 20px;
+  --stack-gap: var(--s-6);
+  --pad-card: 28px;
 }

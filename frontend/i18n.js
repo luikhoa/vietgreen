@@ -423,6 +423,9 @@ VG_I18N.define('vi', {
   'col.ingredients': 'Thành phần / nguyên liệu',
   'col.specifications': 'Thông số',
   'col.recordGrain': 'Cấp độ bản ghi',
+  'col.year': 'Năm',
+  'col.value': 'Giá trị',
+  'col.report': 'Báo cáo',
   'col.observationId': 'Mã quan sát',
   'col.measurementType': 'Loại số liệu',
   'col.originalValue': 'Giá trị gốc',
@@ -592,6 +595,9 @@ VG_I18N.define('en', {
   'col.ingredients': 'Ingredients / materials',
   'col.specifications': 'Specifications',
   'col.recordGrain': 'Record grain',
+  'col.year': 'Year',
+  'col.value': 'Value',
+  'col.report': 'Report',
   'col.observationId': 'Observation ID',
   'col.measurementType': 'Measurement type',
   'col.originalValue': 'Original value',
@@ -740,4 +746,286 @@ VG_I18N.define('en', {
   'module.consumption': 'Consumption',
   'module.knowledgeGraph': 'Knowledge graph',
   'module.aiAssistant': 'AI assistant',
+});
+
+// Breadcrumb vocabulary. These used to be English literals concatenated into the breadcrumb
+// alongside a raw i18n key ("Workspace / nav.companies"), which is why they are catalogue
+// entries now rather than strings in app.js. 'nav.profile' is the fallback label for a route
+// that is not in the sidebar list -- a company or product record.
+VG_I18N.define('vi', {
+  'nav.profile': 'Hồ sơ',
+  'nav.notFound': 'Không tìm thấy',
+});
+VG_I18N.define('en', {
+  'nav.profile': 'Profile',
+  'nav.notFound': 'Not found',
+});
+
+// --- #home / overview -------------------------------------------------------------------
+//
+// Composed in Vietnamese first, per MASTER §11.1: English below is the translation, not the
+// other way round. Every figure the overview prints arrives as a {placeholder}; no count,
+// year or range is written into a sentence here (AC-21). Where a ratio is emphasised, the
+// caller passes it already wrapped -- `home.ratio` exists so "0 of 20" and "0 trên 20" keep
+// their own word order instead of being concatenated.
+VG_I18N.define('vi', {
+  'home.h1': 'Dữ liệu môi trường đã công bố, truy xuất tới tận nguồn',
+  'home.lead':
+    '{companies} doanh nghiệp Việt Nam. Mỗi số liệu ở đây đều dẫn ngược về tài liệu và trang đã đọc ra nó, và mỗi khoảng trống đều được đếm chứ không bị giấu đi.',
+  'home.guide': 'Cách đọc dữ liệu này',
+  'home.ratio': '{a} trên {b}',
+
+  'home.summary.h': 'Trong tập dữ liệu này',
+  'home.summary.observations': 'Quan sát môi trường',
+  'home.summary.metrics': 'Chỉ tiêu riêng biệt',
+  'home.summary.claims': 'Tuyên bố xanh',
+  'home.summary.sources': 'Tài liệu nguồn',
+  'home.summary.span': 'Các bản ghi mang mốc năm {first}–{last}.',
+  'home.summary.actuals':
+    '{actual} trong {total} bản ghi là số thực tế đã công bố; {other} bản ghi còn lại mang loại số liệu khác, trong đó có mục tiêu hướng tới tương lai.',
+  'home.summary.note':
+    'Mọi con số trên đây được đếm từ dữ liệu đã nạp, ngay lúc trang được hiển thị. Số đếm mô tả mức độ công bố, không phải kết quả môi trường.',
+
+  'home.band.evidence': 'Bằng chứng',
+  'home.band.tools': 'Công cụ nghiên cứu',
+  'home.band.change': 'Thay đổi quan sát được',
+
+  'home.supports.h': 'Bằng chứng chứng minh được điều gì',
+  'home.supports.p':
+    'Mỗi dòng dưới đây được đếm từ dữ liệu đã nạp, không phải viết sẵn. Khi một con số bằng 0, phần đối chiếu vẫn đã được triển khai và trả về rỗng — đó là một kết quả, không phải một phần việc còn dang dở.',
+  'home.supports.link': 'Phương pháp và giới hạn',
+
+  'home.ledger.observations': 'Quan sát',
+  'home.ledger.observationsUnit': 'bản ghi',
+  'home.ledger.observationsNote':
+    'Đọc từ báo cáo doanh nghiệp, mang mốc năm {first}–{last}. {extracted} bản ghi đã được trích xuất và đối chiếu với tài liệu nguồn; số còn lại cần rà soát hoặc chưa từng được công bố dưới dạng con số. Đã trích xuất không có nghĩa là đã được kiểm chứng độc lập.',
+  'home.ledger.claimsUnit': 'tuyên bố',
+  'home.ledger.claimsNote':
+    '{ratio} tuyên bố dựa trên một công bố của bên nào đó không phải chính doanh nghiệp đưa ra tuyên bố. Mỗi tuyên bố được nối tới đúng nguồn mà trạng thái ghi nhận của nó nêu tên, và bộ giải chạy sẽ báo lỗi thay vì đoán.',
+  'home.ledger.sources': 'Nguồn được trích dẫn',
+  'home.ledger.sourcesUnit': 'đường dẫn',
+  'home.ledger.sourcesNote':
+    '{ratio} đường dẫn vẫn mở đúng trang đã được trích dẫn. Tới được máy chủ không đồng nghĩa với việc nội dung đã trích dẫn còn ở đó, nên một tên miền đổi chỗ mà giữ nguyên đường dẫn vẫn được tính là còn mở, còn đường dẫn đã đổi thì không.',
+  'home.ledger.ecolabel': 'Sổ đăng ký nhãn sinh thái',
+  'home.ledger.ecolabelUnit': 'chứng nhận',
+  'home.ledger.ecolabelNote':
+    'Nhãn sinh thái Việt Nam là chứng nhận môi trường của bên thứ ba duy nhất mà tập dữ liệu này với tới được. {held} chứng nhận trong sổ do một doanh nghiệp thuộc phạm vi nghiên cứu nắm giữ — chương trình chưa mở sang ngành thực phẩm và đồ uống, và đó là lý do dòng tuyên bố phía trên đọc ra như vậy.',
+  'home.ledger.pgi': 'Chỉ số xanh cấp tỉnh',
+  'home.ledger.pgiUnit': 'tỉnh, thành',
+  'home.ledger.pgiNote':
+    'Chỉ số Xanh cấp tỉnh của VCCI, giữ làm dữ liệu tham chiếu về chính quyền cấp tỉnh qua {components} hợp phần đã công bố. Nó không được nối với bất kỳ dòng nào phía trên: báo cáo liệt kê pháp nhân, không phải cơ sở sản xuất.',
+
+  'home.runsOut.h': 'Vùng mà độ phủ dừng lại',
+  'home.runsOut.p':
+    'Số quan sát theo doanh nghiệp và theo nhóm chỉ tiêu. Ô trống là một kết quả đã đo: doanh nghiệp đó không công bố gì cho nhóm chỉ tiêu đó.',
+  'home.runsOut.link': 'Tất cả doanh nghiệp',
+
+  'home.modules.h': 'Khám phá hồ sơ',
+  'home.modules.p':
+    '{count} phân hệ đã triển khai, mỗi phân hệ mở cùng một tập dữ liệu từ một góc khác.',
+  'home.module.companies':
+    'Hồ sơ từng doanh nghiệp, chuỗi số liệu theo năm và bằng chứng kèm số trang.',
+  'home.module.products': 'Bản ghi sản phẩm cùng tuyên bố, chứng nhận và nguồn gắn với chúng.',
+  'home.module.claims': 'Từng tuyên bố bền vững, nối tới đúng một tài liệu hậu thuẫn.',
+  'home.module.reports': 'Báo cáo doanh nghiệp, nguồn sản phẩm và sổ đăng ký nhãn sinh thái.',
+  'home.module.provinces':
+    'Dữ liệu tham chiếu về chính quyền cấp tỉnh, không nối với doanh nghiệp.',
+  'home.module.quality': 'Cách các quan sát được rà soát, và những phép so sánh bị từ chối.',
+  'home.module.countObs': '{companies} doanh nghiệp · {observations} quan sát',
+  'home.module.countProducts': '{products} sản phẩm · {claims} tuyên bố',
+  'home.module.countClaims': '{claims} tuyên bố · {sources} nguồn đã nối',
+  'home.module.countReports': '{reports} báo cáo · {sources} nguồn',
+  'home.module.countProvinces': '{provinces} tỉnh, thành · {components} hợp phần',
+  'home.module.countQuality': '{types} loại số liệu · {statuses} trạng thái rà soát',
+
+  'home.explorer.h': 'Dựng một chuỗi số liệu',
+  'home.explorer.p': 'Mỗi lần một chỉ tiêu, một đơn vị và một phạm vi ghi nhận.',
+  'home.explorer.series': 'Chuỗi đã ghi nhận',
+  'home.explorer.loadingMetrics': 'Đang tải danh mục chỉ tiêu…',
+  'home.explorer.loadingObs': 'Đang tải quan sát…',
+  'home.explorer.sources': 'Xem quan sát và tham chiếu nguồn',
+  'home.explorer.scopeWarning':
+    'Khoảng trống không được nối liền. Hãy kiểm tra phạm vi ghi nhận và nguồn trước khi diễn giải thay đổi.',
+
+  'home.figure.caption': 'Hình {n}. {metric}, {company}, {from}–{to}.',
+  'home.figure.axisZero': 'Trục giá trị bắt đầu từ 0.',
+  'home.figure.pairNote':
+    'So sánh cùng loại: cùng chỉ tiêu, cùng thực thể, cùng ranh giới, cùng đơn vị và cùng loại số liệu. Năm nào mang nhiều hơn một giá trị, hoặc mang giá trị có dấu bất đẳng thức, thì không được đưa vào so sánh.',
+
+  'home.changes.h': 'Thay đổi đã quan sát',
+  'home.changes.p':
+    'Chênh lệch giữa hai năm liên tiếp, cùng chỉ tiêu, cùng đơn vị và cùng phạm vi ghi nhận. Một thay đổi không phải là điểm số bền vững, và giảm không mặc nhiên là tốt hơn.',
+  'home.changes.link': 'Hướng dẫn diễn giải',
+  'home.changes.loading': 'Đang tải các so sánh…',
+  'home.changes.showing': 'Đang hiển thị {shown} trong {total} so sánh đủ điều kiện.',
+  'home.changes.rule': 'Mỗi doanh nghiệp một so sánh, mới nhất trước.',
+  'home.changes.span': '{direction}, từ {from} đến {to}',
+  'home.changes.sourceSummary': 'Nguồn và giới hạn',
+  'home.filter.category': 'Nhóm chỉ tiêu',
+  'home.filter.metric': 'Chỉ tiêu',
+  'home.filter.change': 'Chiều thay đổi',
+  'home.filter.allCategories': 'Tất cả nhóm',
+  'home.filter.allMetrics': 'Tất cả chỉ tiêu',
+  'home.filter.byCategory': 'Lọc theo nhóm chỉ tiêu',
+  'home.filter.byMetric': 'Lọc theo chỉ tiêu',
+  'home.filter.byDirection': 'Lọc theo chiều thay đổi',
+
+  'home.method.h': 'Bằng chứng, đặt trong bối cảnh',
+  'home.method.p':
+    'Bản ghi giữ nguyên phạm vi và đơn vị như lúc được công bố. Độ phủ báo cáo đo những gì một doanh nghiệp đã công bố, không đo cách họ vận hành.',
+  'home.method.years': 'Năm xuất hiện trong bản ghi',
+  'home.method.import': 'Lần nạp dữ liệu gần nhất',
+  'home.method.types': 'Loại số liệu đã ghi nhận',
+
+  'matrix.ramp':
+    'Ô càng đậm nghĩa là càng nhiều quan sát được công bố, không phải kết quả môi trường càng tốt. Ô gạch chéo là không có bản ghi nào.',
+  'matrix.cellCount': '{n} quan sát',
+  'matrix.cellNone': 'không công bố',
+  'matrix.takeaway':
+    'Mức công bố chênh nhau khoảng {ratio} lần: doanh nghiệp được phủ ít nhất công bố {low} quan sát, nhiều nhất là {high}. Trong {pairs} cặp doanh nghiệp–nhóm chỉ tiêu, {gaps} cặp rỗng{noProducts}. Số đếm mô tả những gì mỗi doanh nghiệp đã công bố, không phải cách họ vận hành.',
+  'matrix.noProducts': ', và không có bản ghi sản phẩm nào cho {names}',
+});
+VG_I18N.define('en', {
+  'home.h1': 'Published environmental disclosure, traced to source',
+  'home.lead':
+    '{companies} Vietnamese companies. Every figure here is linked to the document and page it was read from, and every absence is counted rather than hidden.',
+  'home.guide': 'How to read this data',
+  'home.ratio': '{a} of {b}',
+
+  'home.summary.h': 'In this dataset',
+  'home.summary.observations': 'Environmental observations',
+  'home.summary.metrics': 'Distinct metrics',
+  'home.summary.claims': 'Green claims',
+  'home.summary.sources': 'Source documents',
+  'home.summary.span': 'Records are dated {first}–{last}.',
+  'home.summary.actuals':
+    '{actual} of {total} records are reported actuals; the remaining {other} carry other measurement types, forward-looking targets among them.',
+  'home.summary.note':
+    'Every figure above is counted from the loaded data at the moment this page was rendered. Counts describe disclosure, not environmental performance.',
+
+  'home.band.evidence': 'The evidence',
+  'home.band.tools': 'Research tools',
+  'home.band.change': 'Observed change',
+
+  'home.supports.h': 'What the evidence supports',
+  'home.supports.p':
+    'Each line below is counted from the loaded data, not written down. Where a figure is zero, the check behind it still ran and came back empty — that is a result, not an unfinished piece of work.',
+  'home.supports.link': 'Method and limits',
+
+  'home.ledger.observations': 'Observations',
+  'home.ledger.observationsUnit': 'records',
+  'home.ledger.observationsNote':
+    'Read from company reports, dated {first}–{last}. {extracted} were extracted and checked against the source document; the rest need review or were never reported as a number. Extracted does not mean independently verified.',
+  'home.ledger.claimsUnit': 'claims',
+  'home.ledger.claimsNote':
+    '{ratio} claims rest on a publication by anyone other than the company making the claim. Each claim is resolved to the specific source its recorded status names, and the resolver fails loudly rather than guessing.',
+  'home.ledger.sources': 'Cited sources',
+  'home.ledger.sourcesUnit': 'URLs',
+  'home.ledger.sourcesNote':
+    '{ratio} still lead to the page that was cited. Reaching a server is not the same as the cited material still being there, so a host that moved while keeping its path counts as resolving and a changed path does not.',
+  'home.ledger.ecolabel': 'Ecolabel register',
+  'home.ledger.ecolabelUnit': 'certificates',
+  'home.ledger.ecolabelNote':
+    'Nhãn sinh thái Việt Nam is the only third-party environmental certification within reach of this dataset. {held} of its certificates are held by a company studied here — the scheme does not extend to food and beverage, which is why the claims line above reads as it does.',
+  'home.ledger.pgi': 'Provincial index',
+  'home.ledger.pgiUnit': 'provinces',
+  'home.ledger.pgiNote':
+    "VCCI's Provincial Green Index, held as reference data about provincial government across {components} published components. It is joined to nothing above: the reports list legal entities, not production sites.",
+
+  'home.runsOut.h': 'Where the coverage runs out',
+  'home.runsOut.p':
+    'Observation counts by company and metric category. An empty cell is a measured result: that company published nothing for that category.',
+  'home.runsOut.link': 'All companies',
+
+  'home.modules.h': 'Explore the record',
+  'home.modules.p':
+    '{count} implemented modules, each opening the same dataset from a different angle.',
+  'home.module.companies':
+    'Per-company profiles, year-by-year series and evidence with page numbers.',
+  'home.module.products':
+    'Product records with the claims, certifications and sources held for them.',
+  'home.module.claims': 'Every sustainability claim, resolved to the one document behind it.',
+  'home.module.reports': 'Company reports, product sources and the national ecolabel register.',
+  'home.module.provinces': 'Reference data about provincial government, joined to no company.',
+  'home.module.quality':
+    'How the observations were reviewed, and the comparisons this refuses to make.',
+  'home.module.countObs': '{companies} companies · {observations} observations',
+  'home.module.countProducts': '{products} products · {claims} claims',
+  'home.module.countClaims': '{claims} claims · {sources} linked sources',
+  'home.module.countReports': '{reports} reports · {sources} sources',
+  'home.module.countProvinces': '{provinces} provinces · {components} components',
+  'home.module.countQuality': '{types} measurement types · {statuses} review statuses',
+
+  'home.explorer.h': 'Build a series',
+  'home.explorer.p': 'One metric, one unit and one recorded scope at a time.',
+  'home.explorer.series': 'Recorded series',
+  'home.explorer.loadingMetrics': 'Loading the metric list…',
+  'home.explorer.loadingObs': 'Loading observations…',
+  'home.explorer.sources': 'View observations and source references',
+  'home.explorer.scopeWarning':
+    'Gaps are not joined. Check the recorded scope and the source before interpreting any change.',
+
+  'home.figure.caption': 'Figure {n}. {metric}, {company}, {from}–{to}.',
+  'home.figure.axisZero': 'The value axis starts at zero.',
+  'home.figure.pairNote':
+    'Compared like for like: same metric, same entity, same boundary, same unit and same measurement type. A year holding more than one value, or an inequality-qualified value, is not compared.',
+
+  'home.changes.h': 'Observed changes',
+  'home.changes.p':
+    'Reported change between two consecutive years, for the same metric, unit and recorded scope. A change is not a sustainability score, and a decrease is not automatically better.',
+  'home.changes.link': 'Interpretation guide',
+  'home.changes.loading': 'Loading comparisons…',
+  'home.changes.showing': 'Showing {shown} of {total} eligible comparisons.',
+  'home.changes.rule': 'One comparison per company, most recent first.',
+  'home.changes.span': '{direction}, {from} to {to}',
+  'home.changes.sourceSummary': 'Source and limitations',
+  'home.filter.category': 'Metric category',
+  'home.filter.metric': 'Metric',
+  'home.filter.change': 'Direction of change',
+  'home.filter.allCategories': 'All categories',
+  'home.filter.allMetrics': 'All metrics',
+  'home.filter.byCategory': 'Filter findings by metric category',
+  'home.filter.byMetric': 'Filter findings by metric',
+  'home.filter.byDirection': 'Filter findings by direction of change',
+
+  'home.method.h': 'Evidence, in context',
+  'home.method.p':
+    'Records keep the scope and the units they were published with. Reporting coverage measures what a company disclosed, not how it performed.',
+  'home.method.years': 'Years appearing in the records',
+  'home.method.import': 'Last data import',
+  'home.method.types': 'Recorded measurement types',
+
+  'matrix.ramp':
+    'A darker cell means more observations were published, not better environmental performance. A hatched cell means no record at all.',
+  'matrix.cellCount': '{n} observations',
+  'matrix.cellNone': 'none reported',
+  'matrix.takeaway':
+    'Disclosure is uneven by roughly {ratio} to one: the least-covered company reports {low} observations and the most-covered {high}. Of the {pairs} company-and-category pairs, {gaps} are empty{noProducts}. Counts describe what each company published, not how it performed.',
+  'matrix.noProducts': ', with no product records at all for {names}',
+});
+
+// --- Task 10A.3: in-page navigation, explorer default rule, scroll affordance ----------
+VG_I18N.define('vi', {
+  'nav.onThisPage': 'Trên trang này',
+  'table.scrollHint': 'Bảng rộng hơn khung hiển thị — vuốt ngang để xem {n} cột còn lại.',
+  'home.explorer.rule':
+    'Mặc định: doanh nghiệp đầu tiên theo thứ tự chữ cái, và chuỗi có nhiều điểm hợp lệ nhất của doanh nghiệp đó. Hai chuỗi bằng điểm thì lấy chuỗi nhiều bản ghi hơn, rồi tới thứ tự của phạm vi ghi nhận. Không chọn theo kết quả môi trường hay theo mức độ biến động.',
+  'home.explorer.selectedMetric': 'Chỉ tiêu đang xem',
+  'home.explorer.selectedScope': 'Phạm vi ghi nhận đang xem',
+  'home.explorer.scopeOrder':
+    'Phạm vi ghi nhận đọc theo thứ tự: thực thể / ranh giới / đơn vị / loại số liệu. Đây là chuỗi do nguồn công bố, giữ nguyên văn và không dịch.',
+  'home.explorer.methodNotes': 'Ghi chú phương pháp cho biểu đồ này',
+  'home.figure.axisZeroAll': 'Mọi biểu đồ so sánh dưới đây đều lấy 0 làm gốc trục giá trị.',
+});
+VG_I18N.define('en', {
+  'nav.onThisPage': 'On this page',
+  'table.scrollHint': 'This table is wider than the frame — scroll sideways for {n} more columns.',
+  'home.explorer.rule':
+    'Default: the first company alphabetically, and that company\u2019s series with the most eligible points. Ties go to the series with more records, then to the recorded scope in order. Nothing is chosen for its environmental result or the size of its change.',
+  'home.explorer.selectedMetric': 'Metric shown',
+  'home.explorer.selectedScope': 'Recorded scope shown',
+  'home.explorer.scopeOrder':
+    'A recorded scope reads as entity / boundary / unit / measurement type. These are the strings the source published, kept verbatim and untranslated.',
+  'home.explorer.methodNotes': 'Method notes for this figure',
+  'home.figure.axisZeroAll': 'Every comparison below takes zero as the base of its value axis.',
 });

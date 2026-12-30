@@ -5,12 +5,64 @@
  * is why spacing and colour drifted between pages. Anything added here belongs in the section
  * it affects, not in a new block at the bottom.
  *
- * Design: warm stone paper under a deep botanical rail. An oldstyle serif carries the voice,
- * a UI sans does the operational work, and every figure is set in tabular mono so numbers
- * line up down the page the way they do in a printed table. Absence is typeset at the same
- * weight as presence -- "0 of 20" is a measurement here, not a blank.
+ * Design: "The Instrument" -- an achromatic ground with one accent, so a coloured thing on
+ * this page is always saying something. Two type roles, not three: one Vietnamese-capable
+ * family carries the interface in both languages, and tabular mono carries every figure so
+ * numbers line up down the page the way they do in a printed table. Absence is typeset at
+ * the same weight as presence -- "0 of 20" is a measurement here, not a blank.
  */
 @import url("tokens.css");
+
+/* ---------------------------------------------------------------- fonts
+ *
+ * Self-hosted and same-origin: the deployment sends font-src 'self', so a third-party CDN is
+ * blocked at the network layer, not merely discouraged. Filenames are content-hashed, which
+ * is what makes immutable caching safe to enable later -- a corrected font gets a new hash
+ * and therefore a new URL, instead of being uncacheable for a year.
+ *
+ * No path rewriting is needed for the built site: a stylesheet's relative URL resolves
+ * against the stylesheet, not the document, so these resolve to /app/fonts/* once
+ * build_static_site.py copies frontend/ into /app/.
+ *
+ * unicode-range is deliberately explicit. U+1EA0-1EF9 is Latin Extended Additional, the
+ * Vietnamese precomposed block; U+0300-0323 are the combining marks; U+20AB is the dong
+ * sign. Omitting any of them breaks Vietnamese in a way English testing never reveals.
+ * Both families were verified against the actual binaries -- see fonts/PROVENANCE.md.
+ *
+ * font-display: swap, so text is readable in the fallback immediately. Every fallback in
+ * --font-ui and --font-figure covers Vietnamese on modern macOS, Windows and Android, so
+ * the swap state and the failed-load state are both legible in the primary language.
+ */
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/IBMPlexSans-Regular.78efbe80.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0100-024F, U+0300-0323, U+1E00-1EFF, U+2000-206F, U+20AB, U+2190-21BB,
+    U+2200-22FF;
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("fonts/IBMPlexSans-SemiBold.0fe2655c.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0100-024F, U+0300-0323, U+1E00-1EFF, U+2000-206F, U+20AB, U+2190-21BB,
+    U+2200-22FF;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/IBMPlexMono-Regular.ba204497.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0100-024F, U+0300-0323, U+1E00-1EFF, U+2000-206F, U+20AB, U+2190-21BB,
+    U+2200-22FF;
+}
 
 /* ---------------------------------------------------------------- base */
 * {
@@ -20,11 +72,16 @@ html,
 body {
   overflow-x: clip;
 }
+/* Keyboard focus must not end up underneath the sticky header (WCAG 2.2 AA 2.4.11, Focus Not
+ * Obscured). scroll-padding-top reserves the header's height on every scroll-into-view. */
+html {
+  scroll-padding-top: var(--header-h);
+}
 body {
   margin: 0;
-  background: var(--paper);
-  color: var(--ink);
-  font: var(--t-base) / 1.6 var(--font-ui);
+  background: var(--surface-0);
+  color: var(--ink-1);
+  font: var(--t-base) / var(--lh-body) var(--font-ui);
   -webkit-font-smoothing: antialiased;
 }
 button,
@@ -35,17 +92,23 @@ select {
 button {
   cursor: pointer;
 }
+/* <small> inherits roughly 0.83em, which lands under the 12px floor whenever its parent is
+ * already at --t-xs. The floor is absolute, so it is enforced here once rather than being
+ * re-stated in every component that happens to nest one. */
+small {
+  font-size: max(var(--t-xs), 0.83em);
+}
 a {
-  color: var(--moss);
-  text-decoration-color: color-mix(in srgb, var(--moss) 35%, transparent);
+  color: var(--accent);
+  text-decoration-color: color-mix(in srgb, var(--accent) 35%, transparent);
   text-underline-offset: 3px;
 }
 a:hover {
   text-decoration-color: currentcolor;
 }
 :focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 3px;
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
   border-radius: 2px;
 }
 svg {
@@ -56,23 +119,23 @@ summary {
 }
 ::selection {
   background: var(--brand-lime);
-  color: var(--ink);
+  color: var(--ink-1);
 }
 
-/* Headings are the serif voice; body copy stays in the UI sans. */
+/* One text face carries headings and body alike; weight and size do the work. */
 h1,
 h2,
 h3 {
-  font-family: var(--font-display);
+  font-family: var(--font-ui);
   font-weight: 600;
-  color: var(--ink);
+  color: var(--ink-1);
   min-width: 0;
   overflow-wrap: break-word;
   text-wrap: balance;
 }
 h1 {
   font-size: var(--t-2xl);
-  line-height: 1.15;
+  line-height: var(--lh-tight);
   letter-spacing: -0.012em;
   margin: 0 0 var(--s-2);
 }
@@ -95,9 +158,7 @@ p {
 .figure,
 .kpi strong,
 .mini-stats b,
-.dataset-strip strong,
-.featured-change strong,
-.spotlight-figure strong,
+.spotlight-plot strong,
 .ledger-figure,
 .bar-row b,
 .rank,
@@ -113,9 +174,9 @@ td.num,
   inset: var(--s-2) auto auto var(--s-2);
   z-index: 20;
   padding: var(--s-3) var(--s-4);
-  background: var(--leaf);
-  color: var(--ink);
-  border: 1px solid var(--rule-strong);
+  background: var(--surface-1);
+  color: var(--ink-1);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius);
   transform: translateY(-200%);
 }
@@ -127,12 +188,12 @@ td.num,
 aside {
   position: fixed;
   inset: 0 auto 0 0;
-  width: 248px;
+  width: var(--sidebar-w);
   z-index: 4;
   display: flex;
   flex-direction: column;
   padding: var(--s-6) var(--s-4) var(--s-5);
-  background: var(--forest-deep);
+  background: var(--surface-rail);
   color: var(--rail-text);
   overflow-y: auto;
 }
@@ -166,7 +227,7 @@ nav .planned {
   display: flex;
   align-items: center;
   gap: var(--s-3);
-  min-height: 42px;
+  min-height: var(--control-h);
   padding: var(--s-2) var(--s-3);
   margin-bottom: 2px;
   border-radius: var(--radius);
@@ -175,12 +236,12 @@ nav .planned {
 }
 nav a:hover {
   background: var(--rail-active);
-  color: #fff;
+  color: var(--on-accent);
   text-decoration: none;
 }
 nav a.active {
   background: var(--rail-active);
-  color: #fff;
+  color: var(--on-accent);
   font-weight: 600;
 }
 nav a.active::before {
@@ -205,7 +266,7 @@ nav .planned {
 nav .planned small {
   margin-left: auto;
   padding-left: var(--s-2);
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--rail-muted);
   opacity: 0.85;
 }
@@ -237,8 +298,8 @@ header {
   height: 60px;
   flex: none;
   padding: 0 var(--pad-gutter);
-  background: var(--leaf);
-  border-bottom: 1px solid var(--rule);
+  background: var(--surface-1);
+  border-bottom: 1px solid var(--border-subtle);
   color: var(--ink-3);
   font-size: var(--t-sm);
 }
@@ -260,7 +321,7 @@ footer {
   justify-content: space-between;
   gap: var(--s-5);
   padding: var(--s-5) var(--pad-gutter);
-  border-top: 1px solid var(--rule);
+  border-top: 1px solid var(--border-subtle);
   color: var(--ink-3);
   font-size: var(--t-xs);
 }
@@ -273,7 +334,7 @@ footer {
   gap: var(--s-5);
   padding-bottom: var(--s-5);
   margin-bottom: var(--s-6);
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px solid var(--border-subtle);
 }
 .eyebrow {
   font-size: var(--t-xs);
@@ -310,12 +371,12 @@ button.primary {
   align-items: center;
   justify-content: center;
   gap: var(--s-2);
-  min-height: 42px;
+  min-height: var(--control-h);
   padding: var(--s-2) var(--s-4);
-  border: 1px solid var(--forest);
+  border: 1px solid var(--accent);
   border-radius: var(--radius);
-  background: var(--forest);
-  color: var(--brand-ivory);
+  background: var(--accent);
+  color: var(--on-accent);
   font-size: var(--t-sm);
   font-weight: 600;
   white-space: nowrap;
@@ -323,30 +384,59 @@ button.primary {
 }
 .button:hover,
 button.primary:hover {
-  background: var(--forest-deep);
-  color: #fff;
+  background: var(--surface-rail);
+  color: var(--on-accent);
+}
+/* Secondary: same geometry, no fill. Tertiary: no chrome at all until hover. Both keep the
+ * full interactive height -- a quieter button is not a smaller target. */
+.button.secondary {
+  background: var(--surface-1);
+  border-color: var(--border-strong);
+  color: var(--ink-1);
+}
+.button.secondary:hover {
+  background: var(--surface-2);
+  border-color: var(--accent);
+  color: var(--ink-1);
+}
+.button.tertiary {
+  background: transparent;
+  border-color: transparent;
+  color: var(--accent);
+}
+.button.tertiary:hover {
+  background: var(--accent-ground);
+  border-color: transparent;
+  color: var(--accent);
+}
+.button[disabled],
+button[disabled] {
+  background: var(--surface-2);
+  border-color: var(--border-subtle);
+  color: var(--ink-3);
+  cursor: not-allowed;
 }
 .button.light,
 button.light {
-  background: var(--leaf);
-  border-color: var(--rule-strong);
-  color: var(--moss);
+  background: var(--surface-1);
+  border-color: var(--border-strong);
+  color: var(--accent);
 }
 .button.light:hover,
 button.light:hover {
-  background: var(--paper-green);
-  color: var(--forest);
+  background: var(--surface-3);
+  color: var(--accent);
 }
 
 input,
 select {
-  min-height: 42px;
+  min-height: var(--control-h);
   max-width: 100%;
   padding: var(--s-2) var(--s-3);
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius);
-  background: var(--leaf);
-  color: var(--ink);
+  background: var(--surface-1);
+  color: var(--ink-1);
   font-size: var(--t-sm);
 }
 input::placeholder {
@@ -359,8 +449,8 @@ input::placeholder {
   align-items: center;
   margin: 0 0 var(--s-5);
   padding: var(--s-3);
-  background: var(--paper-sunk);
-  border: 1px solid var(--rule);
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius);
 }
 .toolbar input {
@@ -375,8 +465,8 @@ input::placeholder {
 
 .card {
   padding: var(--pad-card);
-  background: var(--leaf);
-  border: 1px solid var(--rule);
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius);
 }
 .card > h2:first-child,
@@ -425,16 +515,16 @@ input::placeholder {
   padding: var(--s-3) var(--s-4);
   /* Notes quote source filenames, which are long, unspaced and have to break. */
   overflow-wrap: anywhere;
-  border: 1px solid var(--rule);
-  border-left: 3px solid var(--rule-strong);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--border-strong);
   border-radius: 0 var(--radius) var(--radius) 0;
-  background: var(--paper-sunk);
+  background: var(--surface-2);
   color: var(--ink-2);
   font-size: var(--t-sm);
   line-height: 1.6;
 }
 .note.warn {
-  border-color: color-mix(in srgb, var(--caution) 30%, var(--rule));
+  border-color: color-mix(in srgb, var(--caution) 30%, var(--border-subtle));
   border-left-color: var(--caution);
   background: var(--caution-ground);
   color: var(--caution);
@@ -450,6 +540,22 @@ input::placeholder {
   font-size: var(--t-xs);
   line-height: 1.5;
   overflow-wrap: anywhere;
+}
+.tag.ok {
+  background: var(--ok-ground);
+  color: var(--ok);
+}
+.tag.broken {
+  background: var(--broken-ground);
+  color: var(--broken);
+}
+.tag.quiet {
+  background: var(--quiet-ground);
+  color: var(--quiet);
+}
+.tag.accent {
+  background: var(--accent-ground);
+  color: var(--accent);
 }
 .tag.warn {
   background: var(--caution-ground);
@@ -468,7 +574,7 @@ input::placeholder {
 /* The overview's one bold element. Each line is a count this dataset can defend, with the
  * part that came back empty given the same weight as the part that did not. */
 .ledger {
-  border-top: 2px solid var(--forest);
+  border-top: 2px solid var(--accent);
   margin-bottom: var(--s-8);
 }
 .ledger-row {
@@ -477,7 +583,7 @@ input::placeholder {
   gap: var(--s-5);
   align-items: baseline;
   padding: var(--s-4) 0;
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px solid var(--border-subtle);
 }
 .ledger-label {
   color: var(--ink-2);
@@ -488,7 +594,7 @@ input::placeholder {
   display: block;
   font-size: var(--t-xl);
   line-height: 1.1;
-  color: var(--ink);
+  color: var(--ink-1);
 }
 .ledger-figure em {
   font-family: var(--font-ui);
@@ -503,7 +609,7 @@ input::placeholder {
   margin-top: var(--s-3);
   border-radius: 3px;
   overflow: hidden;
-  background: var(--paper-sunk);
+  background: var(--surface-2);
 }
 .ledger-bar i {
   display: block;
@@ -521,7 +627,7 @@ i.broken {
   background: var(--broken);
 }
 i.quiet {
-  background: var(--rule-strong);
+  background: var(--border-strong);
 }
 .ledger-note {
   margin: 0;
@@ -531,7 +637,7 @@ i.quiet {
   line-height: 1.6;
 }
 .ledger-note b {
-  color: var(--ink);
+  color: var(--ink-1);
   font-weight: 600;
 }
 
@@ -544,12 +650,12 @@ i.quiet {
   align-items: center;
   padding: var(--s-7);
   margin-bottom: var(--s-7);
-  background: var(--forest-deep);
-  color: var(--brand-ivory);
+  background: var(--surface-rail);
+  color: var(--on-accent);
   border-radius: var(--radius-lg);
 }
 .finding-hero h2 {
-  color: var(--brand-ivory);
+  color: var(--on-accent);
   font-size: var(--t-xl);
   margin-bottom: var(--s-3);
 }
@@ -596,34 +702,34 @@ i.quiet {
   position: sticky;
   left: 0;
   z-index: 2;
-  background: var(--leaf);
-  border-right: 1px solid var(--rule);
+  background: var(--surface-1);
+  border-right: 1px solid var(--border-subtle);
   font-weight: 600;
   white-space: nowrap;
 }
 .matrix th:first-child {
   z-index: 3;
-  background: var(--paper-sunk);
+  background: var(--surface-2);
 }
 tbody tr:hover .matrix td:first-child,
 .matrix tbody tr:hover td:first-child {
-  background: var(--paper-green);
+  background: var(--surface-3);
 }
 .matrix .cell {
   font-family: var(--font-figure);
   font-variant-numeric: tabular-nums;
 }
 .matrix .cell-1 {
-  background: color-mix(in srgb, var(--moss) 10%, transparent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 .matrix .cell-2 {
-  background: color-mix(in srgb, var(--moss) 22%, transparent);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
 }
 .matrix .cell-3 {
-  background: color-mix(in srgb, var(--moss) 38%, transparent);
+  background: color-mix(in srgb, var(--accent) 38%, transparent);
 }
 .matrix .cell-4 {
-  background: color-mix(in srgb, var(--moss) 56%, transparent);
+  background: color-mix(in srgb, var(--accent) 56%, transparent);
 }
 .matrix .none {
   color: var(--ink-3);
@@ -635,8 +741,8 @@ tbody tr:hover .matrix td:first-child,
     -45deg,
     transparent,
     transparent 4px,
-    var(--paper-sunk) 4px,
-    var(--paper-sunk) 5px
+    var(--surface-2) 4px,
+    var(--surface-2) 5px
   );
 }
 .legend {
@@ -669,7 +775,7 @@ tbody tr:hover .matrix td:first-child,
   gap: var(--s-4);
   align-items: center;
   padding: var(--s-2) 0;
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px solid var(--border-subtle);
   font-size: var(--t-sm);
 }
 .bar-row:last-child {
@@ -688,7 +794,7 @@ tbody tr:hover .matrix td:first-child,
 .bar-track {
   height: 8px;
   border-radius: 4px;
-  background: var(--paper-sunk);
+  background: var(--surface-2);
   overflow: hidden;
 }
 .bar-track i {
@@ -696,7 +802,7 @@ tbody tr:hover .matrix td:first-child,
   height: 100%;
   min-width: 2px;
   border-radius: 4px;
-  background: var(--moss);
+  background: var(--accent);
 }
 .bar-row > b {
   text-align: right;
@@ -711,7 +817,7 @@ tbody tr:hover .matrix td:first-child,
   justify-content: space-between;
   gap: var(--s-4);
   padding: var(--s-2) 0;
-  border-bottom: 2px solid var(--forest);
+  border-bottom: 2px solid var(--accent);
   color: var(--ink-3);
   font-size: var(--t-xs);
 }
@@ -726,9 +832,9 @@ tbody tr:hover .matrix td:first-child,
 .tablewrap {
   overflow: auto;
   max-height: min(70vh, 720px);
-  border: 1px solid var(--rule);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius);
-  background: var(--leaf);
+  background: var(--surface-1);
 }
 .tablewrap table {
   min-width: 680px;
@@ -743,19 +849,24 @@ th {
   position: sticky;
   top: 0;
   z-index: 1;
-  padding: var(--s-3) var(--s-3);
-  background: var(--paper-sunk);
-  border-bottom: 1px solid var(--rule-strong);
+  padding: var(--cell-pad-y) var(--cell-pad-x);
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border-strong);
   color: var(--ink-2);
   font-size: var(--t-xs);
   font-weight: 600;
   white-space: nowrap;
 }
 td {
-  padding: var(--s-3);
-  border-bottom: 1px solid var(--rule);
-  color: var(--ink);
+  padding: var(--cell-pad-y) var(--cell-pad-x);
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--ink-1);
   vertical-align: top;
+}
+/* Rows are interactive (role="button", Enter/Space), so they carry the interactive target
+ * height rather than only their text's. --row-h is a density token: 44px standard, 52 relaxed. */
+tbody tr {
+  height: var(--row-h);
 }
 td small {
   color: var(--ink-3);
@@ -768,10 +879,19 @@ tbody tr:last-child td {
   border-bottom: 0;
 }
 tbody tr:hover td {
-  background: var(--paper-green);
+  background: var(--surface-3);
 }
 .metricrow {
   cursor: pointer;
+}
+/* A row that opens a dialog is a control. Hover alone cannot say so on a touch screen, and
+ * colour alone cannot say so to a colour-blind reader -- so the focused row also takes a
+ * functional border, which is the one border token gated at 3:1. */
+.metricrow:focus-visible td:first-child {
+  box-shadow: inset 3px 0 0 var(--focus);
+}
+.metricrow:hover td:first-child {
+  box-shadow: inset 3px 0 0 var(--border-strong);
 }
 .paging {
   display: flex;
@@ -784,26 +904,26 @@ tbody tr:hover td {
   font-size: var(--t-sm);
 }
 .paging button {
-  min-height: 38px;
+  min-height: var(--control-h);
   margin-left: var(--s-2);
   padding: var(--s-2) var(--s-3);
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius);
-  background: var(--leaf);
-  color: var(--moss);
+  background: var(--surface-1);
+  color: var(--accent);
   font-size: var(--t-sm);
 }
 .paging button:disabled {
-  background: var(--paper-sunk);
+  background: var(--surface-2);
+  border-color: var(--border-subtle);
   color: var(--ink-3);
   cursor: default;
-  opacity: 0.6;
 }
 
 /* ---------------------------------------------------------------- records */
 .source-item {
   padding: var(--s-4) 0;
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px solid var(--border-subtle);
 }
 .source-item:last-child {
   border-bottom: 0;
@@ -836,7 +956,7 @@ tbody tr:hover td {
 }
 .claim {
   padding: var(--s-4) 0;
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px solid var(--border-subtle);
 }
 .claim:last-child {
   border-bottom: 0;
@@ -866,7 +986,7 @@ tbody tr:hover td {
 /* Claims are grouped under the product they belong to, rather than each sitting in its own
  * card inside another card. */
 .claim-group {
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px solid var(--border-subtle);
 }
 .claim-group:last-child {
   border-bottom: 0;
@@ -885,9 +1005,9 @@ tbody tr:hover td {
 }
 .coverage-item {
   padding: var(--s-3);
-  border: 1px solid var(--rule);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius);
-  background: var(--paper-sunk);
+  background: var(--surface-2);
 }
 .coverage-item strong {
   display: block;
@@ -904,7 +1024,7 @@ tbody tr:hover td {
 .company-card,
 .product-card {
   display: block;
-  color: var(--ink);
+  color: var(--ink-1);
   text-decoration: none;
   transition:
     background-color 0.12s ease,
@@ -912,8 +1032,8 @@ tbody tr:hover td {
 }
 .company-card:hover,
 .product-card:hover {
-  background: var(--paper-green);
-  border-color: var(--rule-strong);
+  background: var(--surface-3);
+  border-color: var(--border-strong);
 }
 .company-top {
   display: flex;
@@ -933,7 +1053,7 @@ tbody tr:hover td {
   display: flex;
   gap: var(--s-5);
   padding-top: var(--s-3);
-  border-top: 1px solid var(--rule);
+  border-top: 1px solid var(--border-subtle);
 }
 .mini-stats b {
   display: block;
@@ -952,8 +1072,8 @@ tbody tr:hover td {
   gap: var(--s-3);
   margin-top: var(--s-4);
   padding-top: var(--s-3);
-  border-top: 1px solid var(--rule);
-  color: var(--moss);
+  border-top: 1px solid var(--border-subtle);
+  color: var(--accent);
   font-size: var(--t-sm);
 }
 .product-card h3 {
@@ -974,8 +1094,8 @@ tbody tr:hover td {
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  background: var(--paper-sunk);
-  border: 1px solid var(--rule);
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
   color: var(--ink-3);
 }
 .logo-frame {
@@ -1052,8 +1172,8 @@ tbody tr:hover td {
   gap: var(--s-6);
   padding: var(--s-6);
   margin-bottom: var(--s-6);
-  background: var(--paper-green);
-  border: 1px solid var(--rule);
+  background: var(--surface-3);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
 }
 .hero h1 {
@@ -1066,8 +1186,8 @@ tbody tr:hover td {
 }
 .hero-side {
   padding: var(--s-4);
-  background: var(--leaf);
-  border: 1px solid var(--rule);
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius);
 }
 .hero-side strong {
@@ -1090,7 +1210,7 @@ tbody tr:hover td {
   display: flex;
   gap: var(--s-5);
   margin-bottom: var(--s-6);
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px solid var(--border-subtle);
   overflow-x: auto;
 }
 .tabs button {
@@ -1104,11 +1224,11 @@ tbody tr:hover td {
   white-space: nowrap;
 }
 .tabs button:hover {
-  color: var(--ink);
+  color: var(--ink-1);
 }
 .tabs button.active {
-  color: var(--forest);
-  border-bottom-color: var(--forest);
+  color: var(--accent);
+  border-bottom-color: var(--accent);
   font-weight: 600;
 }
 .tabbody {
@@ -1116,14 +1236,28 @@ tbody tr:hover td {
 }
 
 /* ---------------------------------------------------------------- states */
-.empty,
-.loading {
+/* .empty is a RESULT: the dataset was read and held nothing. The dashed rule is what makes
+ * that read as a measured absence rather than an unfinished panel, so it is deliberate --
+ * see docs/SCOPE.md and MASTER.md 7.1. */
+.empty {
   padding: var(--s-7);
   text-align: center;
   color: var(--ink-2);
   font-size: var(--t-sm);
-  background: var(--paper-sunk);
-  border: 1px dashed var(--rule-strong);
+  background: var(--surface-2);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+}
+/* .loading is TRANSIENT and says nothing about the data. It previously shared the dashed
+ * frame above, which made a pending request look like a measured absence for as long as the
+ * request took. Solid rule, same box, so the swap does not shift layout. */
+.loading {
+  padding: var(--s-7);
+  text-align: center;
+  color: var(--ink-3);
+  font-size: var(--t-sm);
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius);
 }
 .error {
@@ -1141,7 +1275,7 @@ pre {
   padding: var(--s-4);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  background: var(--paper-sunk);
+  background: var(--surface-2);
   border-radius: var(--radius);
   font-family: var(--font-figure);
   font-size: var(--t-xs);
@@ -1154,11 +1288,11 @@ dialog {
   max-height: 90vh;
   padding: var(--s-6);
   overflow: auto;
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
-  background: var(--leaf);
-  color: var(--ink);
-  box-shadow: var(--shadow);
+  background: var(--surface-1);
+  color: var(--ink-1);
+  box-shadow: var(--shadow-dialog);
 }
 dialog:modal {
   overscroll-behavior: contain;
@@ -1170,17 +1304,17 @@ dialog::backdrop {
 }
 .close {
   float: right;
-  width: 40px;
-  height: 40px;
-  border: 1px solid var(--rule);
+  width: var(--control-h);
+  height: var(--control-h);
+  border: 1px solid var(--border-subtle);
   border-radius: 50%;
-  background: var(--paper-sunk);
+  background: var(--surface-2);
   color: var(--ink-2);
   font-size: var(--t-lg);
   line-height: 1;
 }
 .close:hover {
-  background: var(--paper-green);
+  background: var(--surface-3);
 }
 
 /* ---------------------------------------------------------------- overview */
@@ -1191,7 +1325,7 @@ dialog::backdrop {
   gap: var(--s-5);
   padding-bottom: var(--s-5);
   margin-bottom: var(--s-6);
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px solid var(--border-subtle);
 }
 .overview-title h1 {
   margin: 0 0 var(--s-2);
@@ -1199,13 +1333,13 @@ dialog::backdrop {
 .overview-guide,
 .overview-section-head > a,
 .sectiontop a {
-  color: var(--moss);
+  color: var(--accent);
   font-size: var(--t-sm);
   font-weight: 600;
   white-space: nowrap;
 }
 .overview-section {
-  margin-top: var(--s-8);
+  margin-top: var(--s-7);
 }
 .overview-section-head {
   display: flex;
@@ -1215,129 +1349,360 @@ dialog::backdrop {
   margin-bottom: var(--s-4);
 }
 .overview-section-head h2 {
-  margin: 0 0 var(--s-1);
+  margin: 0 0 var(--s-2);
   font-size: var(--t-xl);
+  line-height: var(--lh-tight);
+  letter-spacing: -0.01em;
+}
+.overview-section-head p {
+  margin: 0;
+  color: var(--ink-2);
+  max-width: var(--measure);
 }
 .section-label {
   display: block;
   margin-bottom: var(--s-2);
-  color: var(--moss);
+  color: var(--accent);
   font-size: var(--t-sm);
   font-weight: 600;
 }
 
-.intelligence-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr);
-  margin-bottom: var(--s-7);
-  background: var(--forest-deep);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
+/* Bands. The audit found the overview's narrative and its tools interleaved with nothing
+   between "read this" and "use this". A band is only a rule and a gap -- no card, no tint,
+   no shadow -- which is enough to separate two modes of reading without adding a surface. */
+.band {
+  margin-top: var(--s-7);
+  padding-top: var(--s-5);
+  border-top: 2px solid var(--border-strong);
 }
-#featured-copy {
-  padding: var(--s-7);
-  color: var(--brand-ivory);
+.band > .overview-section:first-child {
+  margin-top: 0;
 }
-#featured-copy .section-label,
-#featured-copy .hero-metric,
-#featured-copy > p:not(.hero-metric),
-.featured-change span {
-  color: var(--rail-text);
-}
-#featured-copy h2 {
-  margin: 0 0 var(--s-1);
-  color: var(--brand-ivory);
-  font-size: var(--t-xl);
-}
-.hero-metric {
-  margin: 0 0 var(--s-5);
+/* Used by the coverage summary's own heading. The bands carried a visible copy of this
+   for one revision; it said the same thing as the section heading 40px below it, so the
+   bands are back to a rule and a gap. */
+.band-label {
+  margin: 0 0 var(--s-4);
+  color: var(--ink-2);
   font-size: var(--t-sm);
+  font-weight: 700;
+  letter-spacing: 0.06em;
 }
-.featured-change {
+
+/* In-page section navigation. Sticky under the header, one row, horizontally scrollable
+   rather than wrapping -- a second line would cost a phone 44 more pixels of every screen.
+   scroll-margin-top on the targets is what keeps a jumped-to heading clear of both this bar
+   and the header (WCAG 2.4.11 Focus Not Obscured). */
+.pagenav {
+  position: sticky;
+  top: var(--header-h);
+  z-index: 5;
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--s-4);
-  margin-bottom: var(--s-4);
+  margin: var(--s-5) 0 0;
+  padding: var(--s-1) 0;
+  background: var(--surface-0);
+  border-bottom: 1px solid var(--border-subtle);
 }
-.featured-change strong {
-  font-size: var(--t-3xl);
-  line-height: 1;
-  letter-spacing: -0.03em;
-  color: var(--brand-lime);
+.pagenav-label {
+  flex: none;
+  color: var(--ink-3);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
 }
-.featured-change span {
-  font-size: var(--t-sm);
-  line-height: 1.4;
-}
-#featured-copy > p:not(.hero-metric) {
-  font-size: var(--t-sm);
-}
-#featured-copy .button {
-  margin-top: var(--s-2);
-  background: var(--brand-lime);
-  border-color: var(--brand-lime);
-  color: var(--ink);
-}
-#featured-copy .button:hover {
-  background: #c8e3a1;
-  color: var(--ink);
-}
-.featured-chart {
+.pagenav ul {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: var(--s-3);
-  padding: var(--s-6);
-  background: var(--paper-green);
+  gap: var(--s-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
+.pagenav ul::-webkit-scrollbar {
+  display: none;
+}
+.pagenav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-h);
+  padding: 0 var(--s-3);
+  border-bottom: 2px solid transparent;
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+  white-space: nowrap;
+  text-decoration: none;
+}
+.pagenav a:hover {
+  color: var(--ink-1);
+}
+.pagenav a[aria-current] {
+  color: var(--ink-1);
+  font-weight: 600;
+  border-bottom-color: var(--accent);
+}
+.overview-section[id],
+.method-strip[id] {
+  scroll-margin-top: calc(var(--header-h) + 64px);
+}
+.overview-section[id]:focus,
+.method-strip[id]:focus {
+  outline: none;
+}
+.overview-section[id]:focus-visible,
+.method-strip[id]:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 4px;
+}
+
+/* Coverage summary (MASTER 7.6). Replaces the featured company: aggregate, no entity
+   named. Figures sit in a plain measurement grid -- six cells of one rule-bounded panel,
+   not six cards, because they are one reading and not six. */
+.coverage-summary {
+  margin-top: var(--s-6);
+  padding: var(--pad-card);
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+}
+.coverage-figures {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--s-4);
+  margin: 0 0 var(--s-5);
+  padding-bottom: var(--s-5);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.coverage-figures > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--s-1);
+  min-width: 0;
+}
+.coverage-figures dt {
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+  line-height: var(--lh-tight);
+}
+.coverage-figures dd {
+  margin: 0;
+  font-size: var(--t-2xl);
+  font-weight: 600;
+  line-height: 1;
+}
+@media (min-width: 1025px) {
+  .coverage-figures dd {
+    font-size: var(--t-3xl);
+  }
+}
+.coverage-dateline {
+  margin: 0 0 var(--s-2);
+  max-width: var(--measure);
+}
+.coverage-note {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--t-sm);
+  max-width: var(--measure);
+}
+
+/* Module doors. Each is a route with its own count on it; the icon repeats the sidebar's
+   so the two readings of "where can I go" agree. */
+.module-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-4);
+}
+.module-card {
+  display: block;
+  padding: var(--pad-card);
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  color: var(--ink-1);
+  text-decoration: none;
+  transition: border-color 0.12s ease;
+}
+.module-card:hover,
+.module-card:focus-visible {
+  border-color: var(--border-strong);
+  text-decoration: none;
+}
+.module-card .nav-icon {
+  width: 20px;
+  height: 20px;
+  color: var(--accent);
+}
+.module-card h3 {
+  margin: var(--s-2) 0 var(--s-1);
+  font-family: var(--font-ui);
+  font-size: var(--t-md);
+  font-weight: 600;
+}
+.module-count {
+  margin: 0 0 var(--s-2);
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+}
+.module-card p:last-child {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+}
+
 .chart-caption,
 .chart-heading {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
-  gap: var(--s-4);
+  gap: var(--s-2) var(--s-4);
   font-size: var(--t-sm);
+}
+/* The unit is the one thing in the heading that must not be clipped or wrapped mid-token. */
+.chart-heading > span {
+  flex: none;
+  white-space: nowrap;
 }
 .chart-caption strong {
   font-family: var(--font-figure);
 }
 .chart-caption span,
 .chart-heading p,
-.featured-chart small,
 .explorer-note {
   color: var(--ink-2);
 }
-.featured-chart small {
-  font-size: var(--t-xs);
-  line-height: 1.6;
+/* Plot geometry and plot text are separated on purpose.
+ *
+ * SVG <text> inside a viewBox scales with the box, so 11px declared rendered at 4.53px on
+ * a 375 viewport (audit D4). Axis labels are therefore HTML, absolutely positioned over
+ * the plot in percentage units, and they resolve to --t-xs (12px) at every width (AC-5).
+ *
+ * This only works because the SVG's box has the viewBox's own aspect ratio: uniform
+ * scaling then fills it with no letterboxing, so x/viewBox-width as a percentage lands on
+ * the user-space coordinate it names. Change a viewBox and you must change its
+ * aspect-ratio in the same edit. */
+/* A wide table scrolls inside its wrapper and nothing said so. The gradient marks the
+   live edge and the hint counts the columns that are past it, so "four categories" cannot
+   be mistaken for the whole matrix. Both are driven by a measurement, not a breakpoint. */
+.tablewrap--scrollable {
+  position: relative;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
 }
-.pair-chart {
+.scroll-hint {
+  margin: var(--s-2) 0 0;
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+}
+.scroll-hint[hidden] {
+  display: none;
+}
+
+.plot {
+  position: relative;
+  /* A five-point series stretched across 1,044px gave 209px per point. The plot stops
+     growing well before the content column does; the caption below it keeps --measure. */
+  max-width: 860px;
+}
+.pair-chart,
+.explorer-chart {
   display: block;
   width: 100%;
-  height: 180px;
-  overflow: visible;
+  height: auto;
 }
-.pair-chart.compact {
-  height: 84px;
+.pair-chart {
+  aspect-ratio: 300 / 120;
 }
-.pair-chart text,
-.explorer-chart text,
-.chart text {
-  fill: var(--ink-3);
+.explorer-chart {
+  aspect-ratio: 720 / 250;
+}
+.plot-xs,
+.plot-ys {
+  position: absolute;
+  inset: 0;
+  color: var(--axis);
   font-family: var(--font-figure);
-  font-size: 11px;
+  font-size: var(--t-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  pointer-events: none;
+}
+.plot-xs span {
+  position: absolute;
+  bottom: 0;
+  transform: translateX(-50%);
+}
+.plot-ys span {
+  position: absolute;
+  right: calc(100% - 7.6%);
+  transform: translateY(-50%);
+  text-align: right;
+  white-space: nowrap;
+}
+/* The viewBox reserves 7.6% of its width for the y gutter, which is 22px on a 291px plot
+   -- not enough for "1,963,000", which then overflowed left and was clipped. At phone
+   widths the label sits ON the gridline instead of beside it, left-aligned, where it has
+   the full width of the plot to use. */
+@media (max-width: 750px) {
+  .plot-ys span {
+    right: auto;
+    left: 0;
+    transform: translateY(-115%);
+    text-align: left;
+    background: var(--surface-1);
+    padding-right: var(--s-1);
+  }
+}
+/* Nine year labels at 12px do not fit across a 343px plot. Dropping every second one is a
+   presentation choice made in CSS, so it follows the viewport without JS and without the
+   render having to know how wide it will be drawn. */
+@media (max-width: 750px) {
+  .plot-xs--thin span:nth-child(even) {
+    display: none;
+  }
+}
+.pair {
+  position: relative;
+  padding-bottom: 1.1rem;
+}
+.pair .plot-xs {
+  inset: 0;
+}
+.chart text {
+  fill: var(--axis);
+  font-family: var(--font-figure);
+  font-size: var(--t-xs);
+}
+
+/* Figures carry their furniture (MASTER 8.2): a numbered caption, the unit, the axis base
+   and the rule that governs omissions. None of it is collapsible. */
+.figure-block,
+figure.figure {
+  margin: 0;
+}
+figure.figure figcaption {
+  margin-top: var(--s-3);
+  padding-top: var(--s-2);
+  border-top: 1px solid var(--border-subtle);
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+  line-height: var(--lh-body);
+  max-width: var(--measure);
 }
 .chart-grid {
-  stroke: var(--rule);
+  stroke: var(--border-subtle);
   stroke-width: 1;
 }
 .chart-line {
   fill: none;
-  stroke: var(--moss);
+  stroke: var(--accent);
   stroke-width: 2;
 }
 .chart-point {
-  fill: var(--forest);
+  fill: var(--accent);
 }
 .chart {
   width: 100%;
@@ -1347,40 +1712,11 @@ dialog::backdrop {
    gridline numbers needs to know what they count without leaving the plot. */
 .chart text.chart-unit {
   fill: var(--ink-2);
-  font-size: 11px;
+  font-size: var(--t-xs);
   letter-spacing: 0.01em;
 }
 .chart rect[fill="transparent"] {
   cursor: crosshair;
-}
-
-.dataset-strip {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  padding: var(--s-5) 0;
-  border-top: 1px solid var(--rule);
-  border-bottom: 1px solid var(--rule);
-}
-.dataset-strip div {
-  display: flex;
-  flex-direction: column;
-  padding: 0 var(--s-5);
-  border-right: 1px solid var(--rule);
-}
-.dataset-strip div:first-child {
-  padding-left: 0;
-}
-.dataset-strip div:last-child {
-  border-right: 0;
-}
-.dataset-strip strong {
-  font-size: var(--t-xl);
-  font-weight: 600;
-  line-height: 1.2;
-}
-.dataset-strip span {
-  color: var(--ink-2);
-  font-size: var(--t-sm);
 }
 
 .filter-row,
@@ -1390,8 +1726,8 @@ dialog::backdrop {
   gap: var(--s-3);
   margin-bottom: var(--s-5);
   padding: var(--s-3);
-  background: var(--paper-sunk);
-  border: 1px solid var(--rule);
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius);
 }
 .filter-row label,
@@ -1412,22 +1748,23 @@ dialog::backdrop {
 .spotlight {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  border-top: 2px solid var(--forest);
-  background: var(--leaf);
+  border-top: 2px solid var(--accent);
+  background: var(--surface-1);
 }
 .spotlight-item {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 120px;
-  gap: var(--s-4);
-  padding: var(--s-5);
-  border-bottom: 1px solid var(--rule);
+  grid-template-columns: minmax(0, 1fr) 168px;
+  gap: var(--s-2) var(--s-4);
+  margin: 0;
+  padding: var(--s-4) var(--s-5);
+  border-bottom: 1px solid var(--border-subtle);
 }
 .spotlight-item:nth-child(even) {
-  border-left: 1px solid var(--rule);
+  border-left: 1px solid var(--border-subtle);
 }
 .spotlight-company,
 .finding-company {
-  color: var(--moss);
+  color: var(--accent);
   font-size: var(--t-xs);
   font-weight: 600;
 }
@@ -1443,11 +1780,7 @@ dialog::backdrop {
   font-size: var(--t-sm);
 }
 .spotlight-item small,
-.spotlight-item details,
-.discovery-company p,
-.discovery-company small,
-.discovery-product small,
-.discovery-product p {
+.spotlight-item details {
   color: var(--ink-2);
   font-size: var(--t-sm);
 }
@@ -1457,20 +1790,36 @@ dialog::backdrop {
   font-size: var(--t-sm);
   font-weight: 600;
 }
-.spotlight-figure {
+.spotlight-values {
+  color: var(--ink-1);
+  font-size: var(--t-sm);
+}
+.spotlight-plot {
   text-align: right;
 }
-.spotlight-figure strong {
+.spotlight-plot strong {
+  display: block;
+  margin-bottom: var(--s-2);
   font-size: var(--t-lg);
   font-weight: 600;
+}
+/* The caption spans both columns. Held inside the 168px plot column it wrapped to one or
+   two words a line and swamped the card it was describing. */
+.spotlight-item figcaption {
+  grid-column: 1 / -1;
+  padding-top: var(--s-2);
+  border-top: 1px solid var(--border-subtle);
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+  line-height: var(--lh-body);
 }
 
 .insight-section {
   margin-bottom: var(--s-7);
 }
 .finding-list {
-  border-top: 2px solid var(--forest);
-  background: var(--leaf);
+  border-top: 2px solid var(--accent);
+  background: var(--surface-1);
 }
 .finding {
   display: grid;
@@ -1478,7 +1827,7 @@ dialog::backdrop {
   gap: var(--s-5);
   align-items: center;
   padding: var(--s-4) var(--s-5);
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px solid var(--border-subtle);
 }
 .finding h3 {
   margin: var(--s-1) 0;
@@ -1506,25 +1855,52 @@ dialog::backdrop {
 
 .explorer-section {
   padding: var(--s-6);
-  background: var(--leaf);
-  border: 1px solid var(--rule);
+  background: var(--surface-1);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--accent);
   border-radius: var(--radius);
 }
 .explorer-controls {
   grid-template-columns: 1fr 1.35fr 1.55fr 0.6fr 0.6fr;
 }
+.ex-selection {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-5);
+  margin: 0 0 var(--s-3);
+  font-size: var(--t-sm);
+  line-height: var(--lh-body);
+  overflow-wrap: anywhere;
+}
+.ex-selection b {
+  color: var(--ink-2);
+  font-weight: 600;
+}
 .explorer-visual {
   padding-top: var(--s-4);
-  border-top: 1px solid var(--rule);
+  border-top: 1px solid var(--border-subtle);
+}
+/* Secondary method notes, disclosed. The caption above keeps the figure number, the unit,
+   the axis base and the omission count -- AC-10's four, none of them collapsible. */
+.figure-method {
+  margin-top: var(--s-2);
+  font-size: var(--t-sm);
+}
+.figure-method summary {
+  min-height: var(--control-h);
+  display: flex;
+  align-items: center;
+  color: var(--accent);
+  font-weight: 600;
+}
+.figure-method p {
+  margin: 0 0 var(--s-2);
+  max-width: var(--measure);
+  color: var(--ink-2);
 }
 .chart-heading h3,
 .chart-heading p {
   margin: 0 0 var(--s-1);
-}
-.explorer-chart {
-  display: block;
-  width: 100%;
-  height: 280px;
 }
 .explorer-note {
   margin-top: var(--s-4);
@@ -1534,111 +1910,59 @@ dialog::backdrop {
 .explorer-sources {
   margin-top: var(--s-4);
   padding-top: var(--s-3);
-  border-top: 1px solid var(--rule);
+  border-top: 1px solid var(--border-subtle);
   font-size: var(--t-sm);
 }
 .explorer-sources summary {
-  min-height: 42px;
+  min-height: var(--control-h);
   padding: var(--s-2) 0;
-  color: var(--moss);
+  color: var(--accent);
   font-weight: 600;
 }
 
-.discovery-companies {
-  border-top: 1px solid var(--rule);
-}
-.discovery-company {
-  display: grid;
-  grid-template-columns: 46px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--s-4);
-  padding: var(--s-3) var(--s-2);
-  border-bottom: 1px solid var(--rule);
-  color: var(--ink);
-  text-decoration: none;
-}
-.discovery-company h3 {
-  margin: 0 0 2px;
-  font-family: var(--font-ui);
-  font-size: var(--t-base);
-  font-weight: 600;
-}
-.discovery-company p {
-  margin: 0;
-}
-.discovery-company > span {
-  color: var(--moss);
-  font-size: var(--t-lg);
-}
-.discovery-products {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--s-4);
-}
-.discovery-product {
-  padding: var(--s-4);
-  background: var(--leaf);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius);
-  color: var(--ink);
-  text-decoration: none;
-}
-.discovery-product h3 {
-  margin: var(--s-1) 0;
-  font-family: var(--font-ui);
-  font-size: var(--t-base);
-  font-weight: 600;
-}
-.discovery-product .product-photo-frame,
-.discovery-product .product-art {
-  height: 136px;
-}
-.discovery-company,
-.discovery-product {
-  transition: background-color 0.12s ease;
-}
-.discovery-company:hover,
-.discovery-product:hover {
-  background: var(--paper-green);
-  text-decoration: none;
-}
-
-.transparency {
+.method-strip {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--s-7);
-  margin-top: var(--s-8);
+  gap: var(--s-6);
+  margin-top: var(--s-7);
   padding: var(--s-6);
-  background: var(--forest);
-  border-radius: var(--radius-lg);
-  color: var(--brand-ivory);
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
 }
-.transparency h2 {
-  color: var(--brand-ivory);
+.method-strip h2 {
+  margin: 0 0 var(--s-2);
+  font-size: var(--t-xl);
 }
-.transparency p {
-  color: var(--rail-text);
+.method-strip p {
+  margin: 0 0 var(--s-3);
+  color: var(--ink-2);
   font-size: var(--t-sm);
+  max-width: var(--measure);
 }
-.transparency a {
-  color: var(--brand-lime);
+.method-strip a {
+  color: var(--accent);
+  font-size: var(--t-sm);
   font-weight: 600;
 }
-.transparency dl {
+.method-strip dl {
   margin: 0;
 }
-.transparency dl div {
+.method-strip dl div {
   display: flex;
   justify-content: space-between;
   gap: var(--s-4);
   padding: var(--s-3) 0;
-  border-bottom: 1px solid var(--rail-active);
+  border-bottom: 1px solid var(--border-subtle);
 }
-.transparency dt {
-  color: var(--rail-muted);
+.method-strip dl div:last-child {
+  border-bottom: 0;
+}
+.method-strip dt {
+  color: var(--ink-2);
   font-size: var(--t-sm);
 }
-.transparency dd {
+.method-strip dd {
   margin: 0;
   text-align: right;
   font-size: var(--t-sm);
@@ -1659,7 +1983,7 @@ dialog::backdrop {
     width: 148px;
   }
   .grid,
-  .discovery-products {
+  .module-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .row,
@@ -1680,35 +2004,89 @@ dialog::backdrop {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+@media (max-width: 860px) and (min-width: 751px) {
+  :root {
+    --pad-gutter: 20px;
+    --sidebar-w: 176px;
+  }
+  aside {
+    width: 176px;
+  }
+  main {
+    margin-left: 176px;
+  }
+  .brand {
+    width: 132px;
+  }
+  .module-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .coverage-figures {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s-3);
+  }
+}
 @media (max-width: 860px) {
-  .intelligence-hero,
   .finding-hero,
-  .transparency,
+  .method-strip,
   .spotlight {
     grid-template-columns: minmax(0, 1fr);
   }
   .finding-hero,
-  .transparency {
+  .method-strip {
     gap: var(--s-5);
   }
   .spotlight-item:nth-child(even) {
     border-left: 0;
   }
-  .dataset-strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--s-4) 0;
-  }
-  .dataset-strip div:nth-child(odd) {
-    padding-left: 0;
-  }
-  .dataset-strip div:nth-child(even) {
-    border-right: 0;
+  .coverage-figures {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 @media (max-width: 750px) {
   :root {
     --pad-gutter: 16px;
     --pad-card: 16px;
+  }
+  .pagenav {
+    top: 58px; /* the reduced header height below */
+    gap: var(--s-2);
+  }
+  /* Two doors a row instead of six stacked. The card loses its lead-in padding, not its
+     description -- every word still renders. */
+  .module-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-3);
+  }
+  .module-card {
+    padding: var(--s-4);
+  }
+  .module-card h3 {
+    margin: var(--s-1) 0;
+    font-size: var(--t-base);
+  }
+  /* Five stacked label+select pairs ran to 400px before the chart appeared. */
+  .explorer-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-2);
+  }
+  .explorer-controls label:first-child {
+    grid-column: 1 / -1;
+  }
+  .spotlight-item {
+    padding: var(--s-4);
+    gap: var(--s-2);
+  }
+  .coverage-summary,
+  .explorer-section {
+    padding: var(--s-4);
+  }
+  .pagenav-label {
+    display: none;
+  }
+  .overview-section[id],
+  .method-strip[id] {
+    scroll-margin-top: 112px;
   }
   aside {
     width: 262px;
@@ -1719,7 +2097,7 @@ dialog::backdrop {
   aside.open {
     visibility: visible;
     transform: none;
-    box-shadow: var(--shadow);
+    box-shadow: var(--shadow-dialog);
   }
   main {
     margin-left: 0;
@@ -1744,7 +2122,7 @@ dialog::backdrop {
     margin-right: var(--s-2);
     border: 0;
     background: none;
-    color: var(--forest);
+    color: var(--accent);
   }
   .header-right {
     margin-left: auto;
@@ -1765,12 +2143,13 @@ dialog::backdrop {
     gap: var(--s-3);
   }
   .grid,
-  .discovery-products,
   .kpis,
   .filter-row,
-  .explorer-controls,
   .coverage-list {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .coverage-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .hero {
     grid-template-columns: minmax(0, 1fr);
@@ -1785,14 +2164,11 @@ dialog::backdrop {
     height: 72px;
     font-size: var(--t-xl);
   }
-  #featured-copy,
-  .featured-chart,
   .explorer-section,
   .finding-hero,
-  .transparency {
+  .method-strip {
     padding: var(--s-5);
   }
-  .featured-change strong,
   .ratio-num {
     font-size: var(--t-2xl);
   }
@@ -1806,20 +2182,16 @@ dialog::backdrop {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--s-3);
   }
-  .spotlight-figure {
+  .spotlight-plot {
     text-align: left;
   }
   .dl {
     grid-template-columns: minmax(0, 12ch) minmax(0, 1fr);
   }
-  .explorer-chart {
-    height: auto;
-    aspect-ratio: 720 / 250;
-  }
-  .transparency dl div {
+  .method-strip dl div {
     flex-wrap: wrap;
   }
-  .transparency dd {
+  .method-strip dd {
     overflow-wrap: anywhere;
   }
   footer {
@@ -1842,19 +2214,20 @@ dialog::backdrop {
 .langswitch {
   font: inherit;
   font-size: var(--t-sm);
+  min-height: var(--control-h);
   color: var(--ink-2);
-  background: var(--paper-sunk);
-  border: 1px solid var(--rule);
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
   border-radius: 999px;
   padding: 4px 12px;
   cursor: pointer;
 }
 .langswitch:hover {
-  color: var(--forest);
-  border-color: var(--rule-strong);
+  color: var(--accent);
+  border-color: var(--border-strong);
 }
 .langswitch:focus-visible {
-  outline: 2px solid var(--forest);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 header .header-right {
