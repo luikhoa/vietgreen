@@ -1,5 +1,15 @@
 # Seed rebuild and the 2019 ingest
 
+> **Historical context, added 2026-12-30.** This runbook describes the warehouse as it stood on
+> **2026-12-10, at 2,046 rows**, and it is preserved unchanged: its phases, decisions and
+> "Verified facts" are a record of that state, not of the current one. **The fact table now
+> holds 2,751 rows** — the 2019 ingest described here was completed and merged (PR #8), and the
+> 2025 tranche was merged afterwards in `ee2f500`. Every row count, distribution and year span
+> below should therefore be read as _then_, not _now_; re-measure against `backend/data/` for
+> current figures, or see the dataset snapshot in `CLAUDE.md`. What remains current is the
+> **flat → star mapping contract** and the `build_seed.py` procedure, which is why the document
+> is kept rather than archived.
+
 Runbook. Written 2026-12-10, before any code was changed. Follow the phases in order.
 If you are a fresh session picking this up: everything you need is in this file. The
 "Verified facts" below were measured, not assumed — do not re-derive them, and do not
@@ -53,7 +63,7 @@ $DATA/data source/f & b/vinamilk_esg_pipeline_demo/vietgreen_pipeline_bundle/
     output/environment_metrics_ingest_updated.csv   2,046 rows — THE CURRENT BASE
 ```
 
-## Verified facts (measured 2026-12-10)
+## Verified facts (measured 2026-12-10 — historical; see the notice at the top)
 
 **The mapping contract is proven.** For all 2,046 rows, `observation_id` joins 1:1 between
 the flat CSV and `fact_environment_metric.csv`, and all seven mappings below hold with zero
