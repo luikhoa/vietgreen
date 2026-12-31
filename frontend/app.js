@@ -72,6 +72,45 @@ const claims = (id) => D.fact_product_sustainability_claim.filter((x) => x.produ
 const verification = (id) => D.fact_product_verification.find((x) => x.product_id === id) || {};
 const I18N = window.VG_I18N;
 const tr = (key, vars) => I18N.t(key, vars);
+/* BE-1. The span a reader is shown is the REPORTED-ACTUALS span, never the all-record one.
+ *
+ * `first_year`/`last_year` cover every measurement type -- SABECO's reach 2040 because it
+ * published targets -- so printing them under the word "reporting" told the reader a company
+ * had reported a figure for 2040. The actual bounds come from the catalog; when they are null
+ * the company has records but no reported actual, which is a finding, not missing data, and
+ * is never filled in from the all-record bounds.
+ *
+ * "Reported actuals", not "measured": `measurement_type = 'actual'` separates an achieved
+ * figure from a forward-looking target. It asserts nothing about how the figure was obtained
+ * or whether anyone checked it.
+ *
+ * And a span is not continuous coverage. SABECO reports no actual for 2021, so the gap is
+ * named rather than left for the range to imply.
+ */
+function actualYears(companyId) {
+  const row = (D.company_measurement_type_years || []).find(
+    (r) => r.company_id === companyId && r.measurement_type === 'actual',
+  );
+  return (row && row.years) || [];
+}
+function reportedSpan(s) {
+  const first = s.first_actual_year,
+    last = s.last_actual_year;
+  if (first === null || first === undefined || last === null || last === undefined)
+    return s.last_year ? tr('span.recordsToOnly', { last: s.last_year }) : tr('span.noActuals');
+  const parts = [
+    first === last
+      ? tr('span.reportedActualsOne', { year: first })
+      : tr('span.reportedActuals', { first: first, last: last }),
+  ];
+  const years = actualYears(s.company_id);
+  const missing = [];
+  for (let y = first; y <= last; y++) if (years.length && !years.includes(y)) missing.push(y);
+  if (missing.length) parts.push(tr('span.gapYears', { years: missing.join(', ') }));
+  // Only worth saying when record coverage actually extends past the reported actuals.
+  if (s.last_year && s.last_year > last) parts.push(tr('span.recordsTo', { last: s.last_year }));
+  return parts.join(' · ');
+}
 // Resolve the locale before ANY render. Everything below -- renderNav(), the breadcrumb, every
 // page function -- reads tr() at call time, so this has to happen first or the first paint is
 // in the wrong language. Switching later re-renders in place; see the language block at the end.
@@ -271,7 +310,7 @@ function companyCard(c) {
     ps = products(c.company_id);
   // Reporting span, not a quality signal: a company covered for two years and one covered
   // for eight are not comparable, and the card should say so before the counts are read.
-  return `<a class="card company-card" href="#company/${encodeURIComponent(c.company_id)}"><div class="company-top">${imageOrInitial(c.logo_path, c.company_name)}<div><h3>${esc(c.company_name)}</h3><small>${str(by('dim_industry', 'industry_id', c.industry_id).industry_name)}</small></div></div><div class="mini-stats"><div><b>${fmt(s.observations)}</b><small>Observations</small></div><div><b>${fmt(ps.length)}</b><small>Products</small></div><div><b>${fmt(s.metrics)}</b><small>Metrics</small></div></div><div class="bottomline"><span>${s.first_year && s.last_year ? esc(s.first_year + '–' + s.last_year) : 'No reporting years recorded'}</span><span>View profile</span></div></a>`;
+  return `<a class="card company-card" href="#company/${encodeURIComponent(c.company_id)}"><div class="company-top">${imageOrInitial(c.logo_path, c.company_name)}<div><h3>${esc(c.company_name)}</h3><small>${str(by('dim_industry', 'industry_id', c.industry_id).industry_name)}</small></div></div><div class="mini-stats"><div><b>${fmt(s.observations)}</b><small>Observations</small></div><div><b>${fmt(ps.length)}</b><small>Products</small></div><div><b>${fmt(s.metrics)}</b><small>Metrics</small></div></div><div class="bottomline"><span>${esc(reportedSpan(s))}</span><span>View profile</span></div></a>`;
 }
 function productCard(p) {
   let v = verification(p.product_id),
@@ -386,7 +425,7 @@ function companyDetail(id) {
     reports = D.dim_report.filter((x) => x.company_id === id),
     docs = (D.pipeline_documents || []).filter((x) => x.company_id === id);
   $('#content').innerHTML =
-    `<section class="hero"><div class="identity">${imageOrInitial(c.logo_path, c.company_name)}<div><div class="eyebrow">Company profile · ${esc(id)}</div><h1>${esc(c.company_name)}</h1><p>${str(by('dim_industry', 'industry_id', c.industry_id).industry_name)} · Vietnam</p>${tag(s.first_year && s.last_year ? 'Reporting ' + s.first_year + '–' + s.last_year : 'No reporting years recorded', 'neutral')}</div></div><div class="hero-side"><div class="eyebrow">Evidence and coverage</div><strong>${reports.length} reports</strong><p>${s.metrics} metrics · ${fmt(s.observations)} observations</p><small>Review status is shown for each record</small></div></section><div class="tabs"></div><div class="tabbody" id="tabbody"></div>`;
+    `<section class="hero"><div class="identity">${imageOrInitial(c.logo_path, c.company_name)}<div><div class="eyebrow">Company profile · ${esc(id)}</div><h1>${esc(c.company_name)}</h1><p>${str(by('dim_industry', 'industry_id', c.industry_id).industry_name)} · Vietnam</p>${tag(reportedSpan(s), 'neutral')}</div></div><div class="hero-side"><div class="eyebrow">Evidence and coverage</div><strong>${reports.length} reports</strong><p>${s.metrics} metrics · ${fmt(s.observations)} observations</p><small>Review status is shown for each record</small></div></section><div class="tabs"></div><div class="tabbody" id="tabbody"></div>`;
   let draw = (tab) => {
     if (tab === 'products') {
       $('#tabbody').innerHTML = `<div class="grid">${ps.map(productCard).join('')}</div>`;
@@ -1256,7 +1295,13 @@ function qualityPage() {
       D.summary.observations,
       'records',
       split,
-      `Across ${esc(String(D.dim_company.length))} companies and reporting years ${esc(String(D.summary.first_year))} to ${esc(String(D.summary.last_year))}. The later years include forward-looking targets: check <b>measurement type</b> before comparing any two rows.`,
+      tr('quality.spanNote', {
+        companies: fmt(D.dim_company.length),
+        firstActual: D.summary.first_actual_year,
+        lastActual: D.summary.last_actual_year,
+        first: D.summary.first_year,
+        last: D.summary.last_year,
+      }),
     )}</div>${legend(split)}</section>
     <section class="overview-section"><div class="overview-section-head"><div><h2>What each observation measures</h2><p>An observation may be an achieved figure, a future target, a design capacity or a reported saving. These are not comparable with one another, so the column that separates them is shown in full.</p></div></div><div class="card">${types
       .map(

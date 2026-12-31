@@ -185,18 +185,17 @@ class Site:
         self.ecolabel = q('SELECT * FROM dim_ecolabel_certificate ORDER BY certificate_code')
         self.reports = q('SELECT * FROM dim_report ORDER BY company_id, report_year, report_id')
         self.metrics = q('SELECT * FROM dim_metric ORDER BY category, metric_name_vi')
-        self.company_stats = {
-            r['company_id']: r
-            for r in q(
-                'SELECT company_id, COUNT(*) AS observations, COUNT(DISTINCT metric_id) AS metrics,'
-                ' MIN(year) AS first_year, MAX(year) AS last_year'
-                ' FROM fact_environment_metric GROUP BY company_id'
-            )
-        }
-        self.summary = q(
-            'SELECT COUNT(*) AS observations, MIN(year) AS first_year, MAX(year) AS last_year'
-            ' FROM fact_environment_metric'
-        )[0]
+        # BE-1: the same SQL the API serves, imported rather than restated. This file used
+        # to carry its own copy of both aggregates, which is how the public company pages came
+        # to print 2019-2040 for SABECO while the dataset's actual measurements stop in 2025.
+        self.company_stats = {r['company_id']: r for r in q(server.COMPANY_STATS_SQL)}
+        self.summary = q(server.SUMMARY_SQL)[0]
+        self.type_years = server.company_measurement_type_years(
+            q(server.MEASUREMENT_TYPE_YEARS_SQL)
+        )
+        self.company_type_years = {}
+        for row in self.type_years:
+            self.company_type_years.setdefault(row['company_id'], {})[row['measurement_type']] = row
         self.review = {
             r['review_status']: r['count']
             for r in q(
@@ -207,6 +206,105 @@ class Site:
         self.pgi = q(server.PROVINCE_INDEX_SQL)
         self.company_by_id = {r['company_id']: r for r in self.companies}
         self.product_by_id = {r['product_id']: r for r in self.products}
+
+    # ------------------------------------------------------- reporting-year presentation
+
+    def reported_span(self, stats):
+        """The reported-actuals span, or a statement that there is none.
+
+        "Reported actuals", never "measured": ``measurement_type = 'actual'`` separates an
+        achieved figure from a forward-looking target and asserts nothing about how the figure
+        was obtained or whether anyone checked it.
+
+        Never falls back to the all-record bounds: a company with records but no actuals has
+        published no actual figure at all, and saying '2019-2040' would assert one.
+        ``esc(None)`` would render an em dash, which reads as missing data rather than as a
+        finding.
+        """
+        first, last = stats.get('first_actual_year'), stats.get('last_actual_year')
+        if first is None or last is None:
+            return 'No reported actuals'
+        return f'{esc(first)}&ndash;{esc(last)}' if first != last else f'{esc(first)}'
+
+    def actual_gap_note(self, company_id, stats):
+        """A span is not continuous coverage, and the range alone cannot say so.
+
+        SABECO's actuals run 2020-2025 but nothing was reported for 2021, so the bare span
+        implies six years of data where five exist. The years are named, not counted.
+        """
+        first, last = stats.get('first_actual_year'), stats.get('last_actual_year')
+        if first is None or last is None:
+            return ''
+        row = self.company_type_years.get(company_id, {}).get('actual')
+        years = set(row['years']) if row else set()
+        missing = [y for y in range(first, last + 1) if y not in years]
+        held = len(years & set(range(first, last + 1)))
+        total = last - first + 1
+        if not missing:
+            return (
+                f'Every year from {esc(first)} to {esc(last)} carries at least one reported actual.'
+            )
+        listed = ', '.join(str(y) for y in missing)
+        return (
+            f'{held} of those {total} years carry a reported actual; no actual was reported'
+            f' for {listed}. A span is not a guarantee of continuous coverage.'
+        )
+
+    def other_years_note(self, company_id, stats):
+        """What the actual span leaves out, by measurement type and by year.
+
+        The types are named from the data rather than split into 'targets' and 'the rest':
+        SABECO's record span starts a year before its actuals because of a reported_reduction,
+        not a target, and a span line that mentioned only targets would leave that 2019
+        unexplained. Years are listed individually -- 2030 and 2040 are two years.
+        """
+        types = self.company_type_years.get(company_id, {})
+        first, last = stats.get('first_actual_year'), stats.get('last_actual_year')
+
+        def placement(year):
+            if first is None or last is None:
+                return 'outside'
+            if year < first:
+                return 'before'
+            if year > last:
+                return 'beyond'
+            return 'within'
+
+        parts = []
+        for measurement_type in sorted(types):
+            if measurement_type == 'actual':
+                continue
+            row = types[measurement_type]
+            label = esc(measurement_type.replace('_', ' '))
+            if not row['years']:
+                parts.append(f'{label} (year not recorded)')
+                continue
+            years = ', '.join(str(y) for y in row['years'])
+            places = {placement(y) for y in row['years']}
+            # MASTER 7.5: a placement label is applied per year, never to the block. It
+            # collapses into one clause only where it is true of every year listed --
+            # SABECO's reported_reduction years straddle the span, and saying 'outside'
+            # of all six of them would be false for five.
+            if places == {'within'}:
+                parts.append(f'{label} {years}')
+            elif len(places) == 1:
+                parts.append(f'{label} {years} &mdash; {places.pop()} the reported actuals')
+            else:
+                parts.append(
+                    label
+                    + ' '
+                    + ', '.join(
+                        str(y)
+                        if placement(y) == 'within'
+                        else f'{y} ({placement(y)} the reported actuals)'
+                        for y in row['years']
+                    )
+                )
+        if not parts:
+            return ''
+        count = stats.get('observations', 0) - types.get('actual', {}).get('observations', 0)
+        noun = 'record carries' if count == 1 else 'records carry'
+        return f'{num(count)} further {noun} another measurement type: ' + '; '.join(parts) + '.'
 
     # ---------------------------------------------------------------- derived figures
 
@@ -315,6 +413,8 @@ class Site:
             'coverage': {
                 'first_year': self.summary['first_year'],
                 'last_year': self.summary['last_year'],
+                'first_actual_year': self.summary['first_actual_year'],
+                'last_actual_year': self.summary['last_actual_year'],
                 'extracted': self.review.get('extracted', 0),
                 'needs_review': self.review.get('needs_review', 0),
                 'not_reported': self.review.get('not_reported', 0),
@@ -505,9 +605,10 @@ class Site:
     </p>
     <dl class="hero-coverage">{coverage}</dl>
     <p class="hero-dateline">
-      Records dated {esc(self.summary['first_year'])}&ndash;{esc(self.summary['last_year'])},
-      forward-looking targets included &middot; {num(counts['reports'])} company reports
-      &middot; citations last checked {esc(human_date(health['checked_at']))}
+      Reported actuals {esc(self.summary['first_actual_year'])}&ndash;{esc(self.summary['last_actual_year'])};
+      record coverage {esc(self.summary['first_year'])}&ndash;{esc(self.summary['last_year'])} once
+      target years and other measurement types are counted &middot; {num(counts['reports'])} company
+      reports &middot; citations last checked {esc(human_date(health['checked_at']))}
     </p>
     <p class="hero-actions">
       <a class="btn" href="/explore">Explore the data</a>
@@ -964,11 +1065,7 @@ class Site:
         for company in self.companies:
             stats = self.company_stats.get(company['company_id'], {})
             industry = self.industries.get(company['industry_id'], {})
-            span = (
-                f'{esc(stats.get("first_year"))}–{esc(stats.get("last_year"))}'
-                if stats.get('first_year')
-                else 'No reporting years recorded'
-            )
+            span = self.reported_span(stats)
             cards.append(
                 card(
                     f'/explore/companies/{company["company_id"]}',
@@ -983,8 +1080,11 @@ class Site:
   {breadcrumb([('Home', '/'), ('Explore the data', '/explore'), ('Companies', None)])}
   <h1>Companies</h1>
   <p class="lead">
-    {num(len(self.companies))} companies, {num(self.summary['observations'])} observations
-    between {esc(self.summary['first_year'])} and {esc(self.summary['last_year'])}.
+    {num(len(self.companies))} companies, {num(self.summary['observations'])} observations.
+    Reported actuals span {esc(self.summary['first_actual_year'])}&ndash;{esc(self.summary['last_actual_year'])};
+    record coverage reaches {esc(self.summary['last_year'])} once target years and other
+    measurement types are counted. Each span below is that company&rsquo;s reported actuals,
+    and a span does not mean every year within it carries a record.
   </p>
   <div class="doors">{''.join(cards)}</div>
   {note('Observation and metric counts describe reporting coverage only. They are not a sustainability score, and the companies are not ranked.')}
@@ -1045,10 +1145,12 @@ class Site:
   <div class="stats">
     {stat(num(stats.get('observations', 0)), 'Observations')}
     {stat(num(stats.get('metrics', 0)), 'Distinct metrics')}
-    {stat(f'{esc(stats.get("first_year"))}–{esc(stats.get("last_year"))}', 'Reporting years')}
+    {stat(self.reported_span(stats), 'Reported actuals')}
     {stat(num(len(reports)), 'Source reports')}
   </div>
   {note('Reporting coverage, not performance. A longer span means more was disclosed, not that more was achieved.')}
+  {note(self.actual_gap_note(company['company_id'], stats)) if self.actual_gap_note(company['company_id'], stats) else ''}
+  {note(self.other_years_note(company['company_id'], stats)) if self.other_years_note(company['company_id'], stats) else ''}
   {panel(f'Reported changes ({num(len(changes))})', table([('Metric', False), ('Years', True), ('From', True), ('To', True), ('Change', True), ('Unit and scope', False)], change_rows) if changes else absence('No comparison in this company&rsquo;s data meets the test: two consecutive years, one observation each, exact actual values, same entity, boundary and unit.'), lead='Computed only between consecutive years with matching recorded scope and unit. Targets and savings figures are excluded, because a target is not an achieved value.')}
   {panel(f'Source reports ({num(len(reports))})', table([('File', False), ('Type', True), ('Year', True)], report_rows), lead='Report names and page numbers are references recorded during extraction. The PDFs themselves are not redistributed here.')}
   {panel(f'Products ({num(len(products))})', product_list)}

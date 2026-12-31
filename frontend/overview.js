@@ -118,6 +118,8 @@ function overviewCounts() {
     other: total - actual,
     first: D.summary.first_year,
     last: D.summary.last_year,
+    firstActual: D.summary.first_actual_year,
+    lastActual: D.summary.last_actual_year,
   };
 }
 
@@ -142,9 +144,16 @@ function coverageSummary(c) {
     .map(
       ([label, value]) => `<div><dt>${esc(label)}</dt><dd class="figure">${fmt(value)}</dd></div>`,
     )
-    .join(
-      '',
-    )}</dl><p class="coverage-dateline">${esc(tr('home.summary.span', { first: c.first, last: c.last }))} ${esc(
+    .join('')}</dl><p class="coverage-dateline">${esc(
+    c.firstActual === null || c.firstActual === undefined
+      ? tr('home.summary.spanNoActuals', { first: c.first, last: c.last })
+      : tr('home.summary.spanActuals', {
+          firstActual: c.firstActual,
+          lastActual: c.lastActual,
+          first: c.first,
+          last: c.last,
+        }),
+  )} ${esc(
     tr('home.summary.actuals', {
       actual: fmt(c.actual),
       total: fmt(c.observations),

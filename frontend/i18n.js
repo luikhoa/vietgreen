@@ -1017,6 +1017,48 @@ VG_I18N.define('vi', {
   'home.explorer.methodNotes': 'Ghi chú phương pháp cho biểu đồ này',
   'home.figure.axisZeroAll': 'Mọi biểu đồ so sánh dưới đây đều lấy 0 làm gốc trục giá trị.',
 });
+
+// --- BE-1: reported actuals, target years and the other measurement types ---------------
+//
+// The wording is deliberately "reported actuals", never "measured". `measurement_type` marks
+// a row as `actual` to separate an achieved figure from a forward-looking target -- it does
+// NOT assert direct physical measurement, independent verification or methodological
+// comparability, and 274 of these records still carry review_status `needs_review`. Calling
+// the span "measured" would claim all three. The Vietnamese follows the vocabulary the coded
+// values already use: `reported_reduction` is "Mức giảm được công bố", so an `actual` that
+// was published is "số liệu thực tế được công bố".
+//
+// A span is also not a guarantee of continuous coverage: SABECO's actuals run 2020-2025 with
+// nothing in 2021, so `span.gapYears` names the missing years rather than letting the range
+// imply six.
+VG_I18N.define('vi', {
+  'span.reportedActuals': 'Thực tế đã công bố {first}–{last}',
+  'span.reportedActualsOne': 'Thực tế đã công bố {year}',
+  'span.noActuals': 'Chưa công bố số liệu thực tế nào',
+  'span.recordsTo': 'dữ liệu có năm tới {last}',
+  'span.recordsToOnly': 'Dữ liệu có năm tới {last}, chưa có số liệu thực tế nào',
+  'span.gapYears': 'không có số liệu thực tế cho {years}',
+  'home.summary.spanActuals':
+    'Số liệu thực tế được công bố trải từ {firstActual}–{lastActual}; phạm vi năm của dữ liệu là {first}–{last}.',
+  'home.summary.spanNoActuals':
+    'Bộ dữ liệu chưa có số liệu thực tế nào được công bố; phạm vi năm của dữ liệu là {first}–{last}.',
+  'quality.spanNote':
+    'Trên {companies} doanh nghiệp. Số liệu thực tế được công bố trải từ {firstActual}–{lastActual}; phạm vi năm của dữ liệu là {first}–{last}, vì năm mục tiêu và các loại số liệu khác cũng nằm trong đó. Hãy xem <b>loại số liệu</b> trước khi so sánh hai dòng bất kỳ: một mục tiêu vẫn là mục tiêu kể cả khi năm của nó nằm trong giai đoạn công bố số liệu thực tế. Một giai đoạn cũng không có nghĩa là năm nào cũng có số liệu.',
+});
+VG_I18N.define('en', {
+  'span.reportedActuals': 'Reported actuals {first}–{last}',
+  'span.reportedActualsOne': 'Reported actuals {year}',
+  'span.noActuals': 'No reported actuals',
+  'span.recordsTo': 'record coverage reaches {last}',
+  'span.recordsToOnly': 'Record coverage reaches {last}, with no reported actual',
+  'span.gapYears': 'no actual reported for {years}',
+  'home.summary.spanActuals':
+    'Reported actuals span {firstActual}–{lastActual}; record coverage runs {first}–{last}.',
+  'home.summary.spanNoActuals':
+    'No reported actual is recorded in this dataset; record coverage runs {first}–{last}.',
+  'quality.spanNote':
+    'Across {companies} companies. Reported actuals span {firstActual}–{lastActual}; record coverage runs {first}–{last}, because target years and other measurement types sit inside that range too. Check the <b>measurement type</b> before comparing any two rows: a target is still a target when its year falls inside the reported actuals span. A span is not a guarantee that every year within it carries a record.',
+});
 VG_I18N.define('en', {
   'nav.onThisPage': 'On this page',
   'table.scrollHint': 'This table is wider than the frame — scroll sideways for {n} more columns.',

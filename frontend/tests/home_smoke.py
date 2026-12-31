@@ -103,6 +103,14 @@ with sync_playwright() as playwright:
         and f'{actual:,}' in dateline,
         repr(dateline),
     )
+    # BE-1. The dateline must name the reported-actuals span as well as record coverage:
+    # 'records dated 2017-2040' alone implies somebody reported a figure for 2040.
+    check(
+        'test_dateline_separates_actuals_from_record_coverage',
+        str(catalog['summary']['first_actual_year']) in dateline
+        and str(catalog['summary']['last_actual_year']) in dateline,
+        repr(dateline),
+    )
 
     # --- one comparison per company, every company present --------------------------------
     companies = page.evaluate(
@@ -242,6 +250,43 @@ with sync_playwright() as playwright:
             'self-declared' in finding and 'THIRD_PARTY' in finding and 'misconduct' in finding,
             'finding, schema evidence and the misconduct distinction all present',
         )
+        # BE-1. The public company pages used to print the all-record span under the word
+        # "Reporting", so SABECO read 2019-2040 while its reported actuals stop in 2025. The
+        # span shown is now the reported-actuals one; what it excludes is named by measurement
+        # type and by individual year, never collapsed into "targets"; and because a span is
+        # not continuous coverage, the years inside it that hold no actual are named too.
+        page.goto(PUBLIC + '/explore/companies', wait_until='networkidle')
+        cards = page.evaluate("""() => [...document.querySelectorAll('.card')].map((c) => ({
+            title: (c.querySelector('h3') || {}).innerText || '',
+            body: (c.querySelector('p') || {}).innerText || ''}))""")
+        sabeco = [c for c in cards if 'SABECO' in c['title']]
+        check(
+            'test_public_company_card_shows_measured_years',
+            bool(sabeco) and '2020' in sabeco[0]['body'] and '2040' not in sabeco[0]['body'],
+            str(sabeco[:1]),
+        )
+        page.goto(PUBLIC + '/explore/companies/COM004', wait_until='networkidle')
+        detail = page.evaluate('() => document.body.innerText')
+        check(
+            'test_public_company_page_states_the_reported_actuals_span',
+            'Reported actuals' in detail and '2020' in detail and 'Measured years' not in detail,
+            'the stat is labelled reported actuals, not measured and not reporting',
+        )
+        check(
+            'test_public_company_page_does_not_imply_continuous_coverage',
+            'no actual was reported for 2021' in detail
+            and 'not a guarantee of continuous coverage' in detail,
+            'COM004 has no actual for 2021 and the page says so',
+        )
+        check(
+            'test_public_company_page_names_the_other_measurement_types',
+            'reported reduction' in detail
+            and 'target 2030, 2040' in detail
+            and 'before the reported actuals' in detail,
+            'the excluded records are named by type and by year',
+        )
+        page.goto(PUBLIC + '/', wait_until='networkidle')
+        text = page.evaluate('() => document.body.innerText')
         check(
             'test_public_states_its_limits',
             'What this cannot tell you' in text,

@@ -159,6 +159,47 @@ with sync_playwright() as playwright:
     assert widths[0] > 95 and widths[-1] < 20, (widths[0], widths[-1])
     assert page.locator('.bar-row .rank').first.inner_text() == '1'
 
+    # BE-1. A company card's span is its REPORTED-ACTUALS span. SABECO's records reach 2040
+    # because it published targets, and the card used to print that under "Reporting" -- which
+    # asserted a figure nobody reported. Record coverage is still shown, but as a separate
+    # clause, and only where it actually extends past the reported actuals.
+    page.goto(BASE + '/#companies', wait_until='networkidle')
+    page.locator('.company-card').first.wait_for()
+    cards = page.evaluate("""() => [...document.querySelectorAll('.company-card')].map((c) => ({
+        name: c.querySelector('h3').innerText.trim(),
+        span: c.querySelector('.bottomline span').innerText.trim()}))""")
+    assert len(cards) == 7, cards
+    sabeco = next(c for c in cards if c['name'] == 'SABECO')
+    assert '2020' in sabeco['span'] and '2025' in sabeco['span'], sabeco
+    assert '2019' not in sabeco['span'], f'reported actuals must not start at 2019: {sabeco}'
+    # A span is not continuous coverage: SABECO reports no actual for 2021 and must say so.
+    assert '2021' in sabeco['span'], f'the gap year must be named: {sabeco}'
+    assert 'measured' not in sabeco['span'].lower(), f'"actual" is not "measured": {sabeco}'
+    assert '2040' in sabeco['span'], f'the record end is still disclosed: {sabeco}'
+    others = [c for c in cards if c['name'] != 'SABECO']
+    assert all('2040' not in c['span'] for c in others), others
+    assert all(c['span'] for c in cards), 'every card states a span'
+    catalog = page.evaluate(
+        '(p) => (window.STATIC_API ? window.STATIC_API(p) : fetch(p).then((r) => r.json()))',
+        '/api/catalog',
+    )
+    stats = {r['company_id']: r for r in catalog['company_stats']}
+    for row in stats.values():
+        if row['first_actual_year'] is None:
+            continue
+        assert (
+            row['first_year']
+            <= row['first_actual_year']
+            <= row['last_actual_year']
+            <= row['last_year']
+        ), row
+    years = {
+        (r['company_id'], r['measurement_type']): r
+        for r in catalog['company_measurement_type_years']
+    }
+    assert years[('COM004', 'target')]['years'] == [2030, 2040], years[('COM004', 'target')]
+    assert years[('COM005', 'target')]['years'] == [2019, 2024], years[('COM005', 'target')]
+
     page.set_viewport_size({'width': 390, 'height': 844})
     page.goto(BASE + '/#companies', wait_until='networkidle')
     page.locator('#menu').click()
@@ -168,5 +209,5 @@ with sync_playwright() as playwright:
 print(
     'PASS: desktop/mobile navigation, API evidence, company/product pages, claim-to-source'
     ' evidence, chart exclusions, evidence dialog, coverage matrix gaps, ordered series,'
-    ' provincial index and its non-zero bar axis'
+    ' provincial index and its non-zero bar axis, and reported-actuals labelling'
 )

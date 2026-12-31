@@ -36,6 +36,87 @@ def pipeline_documents():
 # /api/metrics, fact_province_green_index has /api/province-index.
 BULK_FACTS = ('fact_environment_metric', 'fact_province_green_index')
 
+# BE-1. Year coverage has two meanings and the interface must not conflate them.
+#
+# ``first_year``/``last_year`` span EVERY record, whatever its measurement type, and they keep
+# that meaning: five consumers and `test_static_build.js` depend on it. The two ``_actual_``
+# bounds are additive and cover ``measurement_type='actual'`` only.
+#
+# Why that matters in this dataset: SABECO's records run 2019-2040 while its actual
+# measurements run 2020-2025. BOTH ends move -- and the 2019 end moves because of a
+# ``reported_reduction`` row, not a target. ``measurement_type`` has ten values, so "actuals
+# versus targets" is a false binary; 81 rows are non-actual and 72 are neither actual nor
+# target. Nothing here infers a type from a year, and a target stays a target when it falls
+# inside the actual span (COM005 has targets at 2019 and 2024, inside its 2017-2025 actuals).
+#
+# These three constants are the single definition of that aggregation. ``public_site.py``
+# builds the public site from the same figures and imports them from here, exactly as it
+# already imports PROVINCE_INDEX_SQL -- the two surfaces cannot be allowed to drift.
+SUMMARY_SQL = """SELECT COUNT(*) AS observations, MIN(year) AS first_year, MAX(year) AS last_year,
+        MIN(CASE WHEN measurement_type = 'actual' THEN year END) AS first_actual_year,
+        MAX(CASE WHEN measurement_type = 'actual' THEN year END) AS last_actual_year
+    FROM fact_environment_metric"""
+
+COMPANY_STATS_SQL = """SELECT company_id, COUNT(*) AS observations,
+        COUNT(DISTINCT metric_id) AS metrics, MIN(year) AS first_year, MAX(year) AS last_year,
+        MIN(CASE WHEN measurement_type = 'actual' THEN year END) AS first_actual_year,
+        MAX(CASE WHEN measurement_type = 'actual' THEN year END) AS last_actual_year
+    FROM fact_environment_metric GROUP BY company_id"""
+
+# One row per (company, measurement type, year). 74 rows on the current data, so the whole
+# breakdown costs one query -- never one per company.
+MEASUREMENT_TYPE_YEARS_SQL = """SELECT company_id, measurement_type, year,
+        COUNT(*) AS observations
+    FROM fact_environment_metric GROUP BY company_id, measurement_type, year"""
+
+
+def company_measurement_type_years(rows):
+    """Fold the per-(company, type, year) counts into one row per (company, type).
+
+    ``years`` is the sorted set of recorded years, kept discrete on purpose: a min/max pair
+    cannot be unfolded again, and targets at 2030 and 2040 are two years, not an eleven-year
+    span. A year appears once however many observations it holds.
+
+    ``observations`` counts every record for the pair, a record with no year included, so it
+    keeps the meaning it has everywhere else in the catalog. Such a record cannot appear in
+    ``years``, so ``observations_without_year`` states how many were set aside rather than
+    leaving the difference to be inferred. ``first_year``/``last_year`` are None when a pair
+    has no dated record at all -- never 0, and never borrowed from another measurement type.
+
+    Ordering is settled here rather than in SQL because SQLite and Postgres disagree about
+    where NULL sorts, and the built catalog must be byte-identical either way.
+    """
+    folded = {}
+    for row in rows:
+        key = (row['company_id'], row['measurement_type'])
+        entry = folded.setdefault(
+            key,
+            {
+                'company_id': row['company_id'],
+                'measurement_type': row['measurement_type'],
+                'first_year': None,
+                'last_year': None,
+                'observations': 0,
+                'observations_without_year': 0,
+                'years': set(),
+            },
+        )
+        entry['observations'] += row['observations']
+        if row['year'] is None:
+            entry['observations_without_year'] += row['observations']
+        else:
+            entry['years'].add(row['year'])
+    out = []
+    for key in sorted(folded, key=lambda k: (str(k[0]), str(k[1]))):
+        entry = folded[key]
+        years = sorted(entry['years'])
+        entry['years'] = years
+        entry['first_year'] = years[0] if years else None
+        entry['last_year'] = years[-1] if years else None
+        out.append(entry)
+    return out
+
+
 PROVINCE_INDEX_SQL = """SELECT f.edition_year, f.score, f.indicator_count, f.source_file,
         p.province_id, p.province_name, p.province_name_en, p.region_vi, p.region_en,
         c.pgi_component_id, c.component_number, c.component_name_vi, c.component_name_en
@@ -47,14 +128,13 @@ PROVINCE_INDEX_SQL = """SELECT f.edition_year, f.score, f.indicator_count, f.sou
 
 def catalog():
     result = {name: query('SELECT * FROM ' + name) for name in ORDER if name not in BULK_FACTS}
-    result['summary'] = query(
-        'SELECT COUNT(*) AS observations, MIN(year) AS first_year, MAX(year) AS last_year FROM fact_environment_metric'
-    )[0]
+    result['summary'] = query(SUMMARY_SQL)[0]
     result['years'] = query(
         'SELECT year, COUNT(*) AS count FROM fact_environment_metric GROUP BY year ORDER BY year'
     )
-    result['company_stats'] = query(
-        'SELECT company_id, COUNT(*) AS observations, COUNT(DISTINCT metric_id) AS metrics, MIN(year) AS first_year, MAX(year) AS last_year FROM fact_environment_metric GROUP BY company_id'
+    result['company_stats'] = query(COMPANY_STATS_SQL)
+    result['company_measurement_type_years'] = company_measurement_type_years(
+        query(MEASUREMENT_TYPE_YEARS_SQL)
     )
     result['company_categories'] = (
         query("""SELECT f.company_id, COALESCE(m.category, 'Not classified') AS category,
